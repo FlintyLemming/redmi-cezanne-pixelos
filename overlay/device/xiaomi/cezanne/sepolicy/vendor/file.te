@@ -1,0 +1,29 @@
+# Camera
+type persist_camera_data_file, data_file_type, file_type;
+
+# Charging
+type sysfs_oem_fastcharge, fs_type, sysfs_type;
+
+# Fingerprint
+type vendor_fingerprint_data_file, data_file_type, file_type;
+type sysfs_fingerprint, fs_type, sysfs_type;
+
+# Graphics / Panel
+type vendor_sysfs_graphics, fs_type, sysfs_type;
+type vendor_sysfs_panel, fs_type, sysfs_type;
+
+# Haptics
+type sysfs_haptics, fs_type, sysfs_type;
+
+# Pop-up camera RGB LEDs
+type sysfs_motor_leds, fs_type, sysfs_type;
+
+# Performance
+type proc_sched_stune, fs_type, proc_type;
+type vendor_sysfs_gpu, fs_type, sysfs_type;
+
+# Sockets
+type vendor_bip_ap_socket, file_type;
+
+# Touchpanel
+type sysfs_touchpanel, fs_type, sysfs_type;

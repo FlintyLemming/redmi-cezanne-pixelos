@@ -1,0 +1,6 @@
+# XiaomiParts (system_app) motor HAL client
+hal_client_domain(system_app, hal_motor)
+
+# Allow XiaomiParts to traverse /sys/class/leds symlinks to sysfs_motor_leds
+allow system_app sysfs_leds:dir search;
+allow system_app sysfs_leds:lnk_file r_file_perms;

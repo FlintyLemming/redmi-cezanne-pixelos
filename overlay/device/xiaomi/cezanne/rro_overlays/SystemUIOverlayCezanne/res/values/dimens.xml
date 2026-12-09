@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The Android Open Source Project
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Status bar padding (matching stock V14.0.5.0) -->
+    <dimen name="status_bar_padding_start">8.2dp</dimen>
+    <dimen name="status_bar_padding_end">6.5dp</dimen>
+
+    <!-- Navigation bar horizontal padding to clear bottom rounded corners -->
+    <dimen name="navigation_side_padding">85dp</dimen>
+
+    <!-- Location on the screen of the center of the physical power button -->
+    <dimen name="physical_power_button_center_screen_location_y">990px</dimen>
+
+    <!-- Display pixel pitch in microns/px for UDFPS icon sizing (69500 um / 1080 px = 64.35 um/px) -->
+    <item name="pixel_pitch" format="float" type="dimen">64.35</item>
+</resources>

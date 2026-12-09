@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The Android Open Source Project
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Vibrate on shelf icon animation -->
+    <bool name="config_vibrateOnIconAnimation">true</bool>
+
+    <!-- Enable framework dimming for optical UDFPS -->
+    <bool name="config_udfpsFrameworkDimming">true</bool>
+
+    <!-- Brightness-to-alpha lookup table for UDFPS framework dimming (stock V14.0.5.0 j10 curve) -->
+    <string-array name="config_udfpsDimmingBrightnessAlphaArray" translatable="false">
+        <item>0,235</item>
+        <item>1,234</item>
+        <item>3,227</item>
+        <item>8,208</item>
+        <item>16,192</item>
+        <item>27,176</item>
+        <item>41,160</item>
+        <item>61,144</item>
+        <item>80,128</item>
+        <item>104,112</item>
+        <item>130,96</item>
+        <item>158,80</item>
+        <item>188,64</item>
+        <item>221,48</item>
+        <item>250,36</item>
+        <item>255,36</item>
+    </string-array>
+
+    <!-- Doze proximity checks disabled (virtual proximity sensor) -->
+    <bool name="doze_proximity_check_before_pulse">false</bool>
+    <bool name="doze_proximity_sensor_supported">false</bool>
+</resources>

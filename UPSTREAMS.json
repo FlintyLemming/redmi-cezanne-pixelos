@@ -1,0 +1,83 @@
+{
+  "device": "cezanne",
+  "device_name": "Redmi K30 Ultra",
+  "rom": "PixelOS",
+  "rom_branch": "seventeen",
+  "android": 17,
+  "build_id": "CP2A.260605.016",
+  "pixelos_manifest": {
+    "url": "https://github.com/PixelOS-AOSP/android_manifest",
+    "branch": "seventeen",
+    "tested_commit": "29f6010bcd2bd4742502ea7ccee763c64f02a3c1"
+  },
+  "stock_firmware_base": {
+    "version": "V14.0.5.0.SJNCNXM",
+    "android": 12,
+    "build_id": "SP1A.210812.016",
+    "fingerprint": "Redmi/cezanne/cezanne:12/SP1A.210812.016/V14.0.5.0.SJNCNXM:user/release-keys",
+    "vendor_security_patch": "2021-11-05",
+    "kernel_release": "4.14.357-openela",
+    "binaries_bundled": false
+  },
+  "patches": [
+    {
+      "path": "frameworks/base",
+      "category": "platform",
+      "upstream": "https://github.com/PixelOS-AOSP/android_frameworks_base",
+      "base_commit": "f376ff5c61fa9d137d8afa304e89c2d715497bf5",
+      "patch": "patches/platform/frameworks__base.patch",
+      "description": "Use HWC-atomic hbm_overlay dim layer synced with optical UDFPS finger touch (fixing double-alpha and flash/flicker), and request RGBA_8888 EGL config and surface format in BootAnimation."
+    },
+    {
+      "path": "packages/apps/Aperture",
+      "category": "platform",
+      "upstream": "https://github.com/LineageOS/android_packages_apps_Aperture",
+      "base_commit": "ffb5dc66806182415dae582adee639f4398a313c",
+      "patch": "patches/platform/packages__apps__Aperture.patch",
+      "description": "Add RRO-configurable dedicated Macro camera mode (config_macroCameraId) with multilingual labels for cezanne's 5 MP macro lens."
+    },
+    {
+      "path": "kernel/xiaomi/mt6885",
+      "category": "device",
+      "upstream": "https://github.com/mt6873-dev/android_kernel_xiaomi_mt6875",
+      "base_commit": "2ad22b3876ada166819c740d3b9f990c678db7fd",
+      "patch": "patches/device/kernel__xiaomi__mt6885.patch",
+      "description": "19 atomic commits adapting Linux 4.14.357-openela for PixelOS 17 and MIUI 14 V14.0.5.0.SJNCNXM firmware: drop hardcoded 5.10 uname override, BPF BTF/mmap fixes, CAP_CHECKPOINT_RESTORE (40) backport, LLVM=1/LLVM_IAS=1 & Clang 12 build fixes, A12 GM30 battery ABI, USB ConfigFS NCM/UVC, ION mutex deadlock fix, A12 camera ISP/CCU/FDVT/RSC/DPE ABI, vdec LAT/IRQ & audio_ipi A12 scenes, doze PQ/DSI guard, and stock V14.0.5.0 OVL_ALL_LAYER_OFF LK-handoff parity."
+    }
+  ],
+  "unmodified_local_manifest_repos": [
+    {
+      "path": "hardware/mediatek",
+      "upstream": "https://github.com/LineageOS/android_hardware_mediatek",
+      "tested_commit": "d0cf8d35879a286ca137c63a9f21e144078caceb"
+    },
+    {
+      "path": "device/mediatek/sepolicy_vndr",
+      "upstream": "https://github.com/LineageOS/android_device_mediatek_sepolicy_vndr",
+      "tested_commit": "fb629968aed5f1741e1ac9b773c94f635661f027"
+    },
+    {
+      "path": "hardware/xiaomi",
+      "upstream": "https://github.com/LineageOS/android_hardware_xiaomi",
+      "tested_commit": "6e2817c4ae7c381d692c30e4165ab9017afa5afc"
+    }
+  ],
+  "external_blob_donors": [
+    {
+      "name": "rosemary-ims-pacman",
+      "upstream": "https://github.com/TheMuppets/proprietary_vendor_xiaomi_rosemary",
+      "branch": "lineage-24.0",
+      "tested_commit": "c9ac48f57ae7992c5d9f2ca6cc114557d7c54dac",
+      "source_firmware": "Nothing Phone (2a) Pacman B4.1-260813-0941",
+      "files_used": 31,
+      "note": "Provides 29 64-bit Android 17 MTK IMS/VT blobs (system_ext + 2 system/framework boot JARs) and 2 HotwordEnrollment files; merged with stock MIUI 14 V14.0.5.0.SJNCNXM by scripts/prepare_stock_blobs.py."
+    }
+  ],
+  "credits": {
+    "kernel_base": "https://github.com/mt6873-dev/android_kernel_xiaomi_mt6875 (branch SukiSU-Ultra)",
+    "rosemary_lineage24": "https://github.com/LineageOS/android_device_xiaomi_rosemary (branch lineage-24.0)",
+    "rosemary_vendor_ims": "https://github.com/TheMuppets/proprietary_vendor_xiaomi_rosemary (branch lineage-24.0)",
+    "cezanne_reference": "https://github.com/NCJFCQJ/android_device_xiaomi_cezanne (branch qpr3)",
+    "xiaomi_parts_clear_speaker": "LineageOS XiaomiParts (xiaomi_lmi, Apache-2.0)"
+  }
+}

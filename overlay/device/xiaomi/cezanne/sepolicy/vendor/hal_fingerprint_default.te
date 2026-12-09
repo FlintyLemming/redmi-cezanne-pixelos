@@ -1,0 +1,39 @@
+# Allow fingerprint HAL to access Goodix device, touch, display HBM, and TEE nodes
+allow hal_fingerprint_default {
+    fingerprint_device
+    input_device
+    tee_device
+    touchfeature_device
+}:chr_file rw_file_perms;
+
+allow hal_fingerprint_default input_device:dir r_dir_perms;
+
+allow hal_fingerprint_default sysfs_fingerprint:dir r_dir_perms;
+allow hal_fingerprint_default sysfs_fingerprint:file rw_file_perms;
+
+allow hal_fingerprint_default vendor_sysfs_graphics:dir r_dir_perms;
+allow hal_fingerprint_default vendor_sysfs_graphics:file rw_file_perms;
+
+allow hal_fingerprint_default sysfs_touchpanel:dir r_dir_perms;
+allow hal_fingerprint_default sysfs_touchpanel:file rw_file_perms;
+
+allow hal_fingerprint_default sysfs_batteryinfo:dir search;
+allow hal_fingerprint_default sysfs_batteryinfo:file r_file_perms;
+allow hal_fingerprint_default sysfs_boot_mode:file r_file_perms;
+
+# Fingerprint data files
+allow hal_fingerprint_default vendor_fingerprint_data_file:dir rw_dir_perms;
+allow hal_fingerprint_default vendor_fingerprint_data_file:file create_file_perms;
+
+# Properties & IPC
+get_prop(hal_fingerprint_default, vendor_fingerprint_prop)
+set_prop(hal_fingerprint_default, vendor_fingerprint_prop)
+get_prop(hal_fingerprint_default, system_fingerprint_prop)
+
+hal_client_domain(hal_fingerprint_default, hal_touchfeature)
+binder_call(hal_fingerprint_default, mtk_hal_power)
+
+allow hal_fingerprint_default hal_fingerprint_hwservice:hwservice_manager find;
+allow hal_fingerprint_default self:netlink_socket create_socket_perms_no_ioctl;
+allow hal_fingerprint_default gz_device:chr_file ioctl;
+allow hal_fingerprint_default apusys_device:chr_file rw_file_perms;

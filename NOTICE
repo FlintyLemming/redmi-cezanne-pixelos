@@ -1,0 +1,42 @@
+Redmi K30 Ultra (cezanne) PixelOS 17 Build Sources & Patches
+
+This repository integrates and builds upon the work of multiple open-source
+projects and community contributors:
+
+1. PixelOS (https://github.com/PixelOS-AOSP)
+   Android 17 ("seventeen") ROM base, Pixel integration, and system platform.
+
+2. The LineageOS Project (https://github.com/LineageOS)
+   Android 17 / LineageOS 24.0 base platform, extract-utils, Aperture camera,
+   and MediaTek / Xiaomi hardware repositories:
+   - android_hardware_mediatek (lineage-24.0)
+   - android_device_mediatek_sepolicy_vndr (lineage-24.0)
+   - android_hardware_xiaomi (lineage-24.0)
+   - android_device_xiaomi_rosemary (lineage-24.0, MediaTek Android 17 IMS/HAL reference)
+   - XiaomiParts clear-speaker audio clip (parts/res/raw/clear_speaker_sound.mp3,
+     originating from LineageOS XiaomiParts / xiaomi_lmi, Apache-2.0)
+
+3. mt6873-dev / android_kernel_xiaomi_mt6875
+   (https://github.com/mt6873-dev/android_kernel_xiaomi_mt6875, branch SukiSU-Ultra)
+   Linux 4.14.357-openela backported kernel base for Xiaomi MediaTek MT6885/MT6889
+   devices, licensed under the GNU General Public License v2.0 (see LICENSES/GPL-2.0.txt).
+
+4. TheMuppets / proprietary_vendor_xiaomi_rosemary
+   (https://github.com/TheMuppets/proprietary_vendor_xiaomi_rosemary, branch lineage-24.0)
+   Referenced as an external build-time donor for 64-bit Android 17 MediaTek IMS/VT
+   and HotwordEnrollment files (originally sourced from Nothing Phone (2a) Pacman
+   B4.1-260813-0941). None of those files are bundled in this repository.
+
+5. NCJFCQJ / android_device_xiaomi_cezanne
+   (https://github.com/NCJFCQJ/android_device_xiaomi_cezanne, branch qpr3)
+   Community Redmi K30 Ultra reference configuration (MT6885 SurfaceFlinger guards
+   and hardware bringup reference).
+
+Copyright, SPDX, license, and attribution notices in individual files remain in
+force and must be preserved.
+
+No Xiaomi proprietary binary blob, stock MIUI image, firmware image, prebuilt
+kernel, DTB, DTBO, or recovery_dtbo binary is licensed or distributed by this
+repository. Users must supply their own Xiaomi Redmi K30 Ultra MIUI 14
+(V14.0.5.0.SJNCNXM) stock firmware package and referenced 64-bit MediaTek IMS
+donor files to extract proprietary artifacts at build time.

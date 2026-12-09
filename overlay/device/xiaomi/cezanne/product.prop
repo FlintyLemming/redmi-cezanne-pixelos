@@ -1,0 +1,6 @@
+#
+# product.prop for cezanne
+#
+
+# eBPF kernel version override for backported 4.14 kernel on Android 17
+ro.bpf.kver_override=5.10.239

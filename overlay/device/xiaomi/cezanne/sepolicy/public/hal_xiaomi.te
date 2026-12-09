@@ -1,0 +1,19 @@
+# Xiaomi displayfeature HAL
+hal_attribute(displayfeature);
+type hal_displayfeature_hwservice, hwservice_manager_type;
+hal_attribute_hwservice(hal_displayfeature, hal_displayfeature_hwservice)
+
+# Xiaomi charging HAL
+hal_attribute(micharge);
+type hal_micharge_hwservice, hwservice_manager_type;
+hal_attribute_hwservice(hal_micharge, hal_micharge_hwservice)
+
+# Pop-up camera motor HAL
+hal_attribute(motor);
+type hal_motor_hwservice, hwservice_manager_type;
+hal_attribute_hwservice(hal_motor, hal_motor_hwservice)
+
+# Xiaomi touchfeature HAL
+hal_attribute(touchfeature);
+type hal_touchfeature_hwservice, hwservice_manager_type;
+hal_attribute_hwservice(hal_touchfeature, hal_touchfeature_hwservice)

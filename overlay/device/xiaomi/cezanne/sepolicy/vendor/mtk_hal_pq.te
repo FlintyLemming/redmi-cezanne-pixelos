@@ -1,0 +1,1 @@
+allow mtk_hal_pq vendor_sysfs_panel:file r_file_perms;

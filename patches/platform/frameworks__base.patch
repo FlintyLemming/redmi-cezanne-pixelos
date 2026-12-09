@@ -1,0 +1,344 @@
+diff --git a/cmds/bootanimation/BootAnimation.cpp b/cmds/bootanimation/BootAnimation.cpp
+index ea425667b..5e180c421 100644
+--- a/cmds/bootanimation/BootAnimation.cpp
++++ b/cmds/bootanimation/BootAnimation.cpp
+@@ -425,6 +425,7 @@ EGLConfig BootAnimation::getEglConfig(const EGLDisplay& display) {
+         EGL_RED_SIZE,   8,
+         EGL_GREEN_SIZE, 8,
+         EGL_BLUE_SIZE,  8,
++        EGL_ALPHA_SIZE, 8,
+         EGL_DEPTH_SIZE, 0,
+         EGL_NONE
+     };
+@@ -505,7 +506,7 @@ status_t BootAnimation::initDisplaysAndSurfaces() {
+         // Create the native surface
+         display.surfaceControl =
+                 session()->createSurface(String8("BootAnimation"), resolution.width,
+-                                         resolution.height, PIXEL_FORMAT_RGB_565,
++                                         resolution.height, PIXEL_FORMAT_RGBA_8888,
+                                          ISurfaceComposerClient::eOpaque);
+         // Attach surface to layerstack, and associate layerstack with physical display
+         configureDisplayAndLayerStack(display, ui::LayerStack::fromValue(displayIdx));
+diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
+index 060be7abf..4440b6ca0 100644
+--- a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
++++ b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
+@@ -378,6 +378,9 @@ public class UdfpsController implements DozeReceiver, Dumpable {
+                     mAcquiredReceived = true;
+                     final View view = mOverlay.getTouchOverlay();
+                     unconfigureDisplay(view);
++                    if (acquiredGood && isOptical()) {
++                        mOverlay.hideDimLayer();
++                    }
+                     tryAodSendFingerUp();
+                 });
+             }
+@@ -1111,6 +1114,9 @@ public class UdfpsController implements DozeReceiver, Dumpable {
+             mDeviceEntryFaceAuthInteractor.onUdfpsSensorTouched();
+         }
+         mOnFingerDown = true;
++        if (isOptical()) {
++            mOverlay.showDimLayer();
++        }
+         mFingerprintManager.onPointerDown(requestId, mSensorProps.sensorId, pointerId, x, y,
+                 minor, major, orientation, time, gestureStart, isAod);
+         Trace.endAsyncSection("UdfpsController.e2e.onPointerDown", 0);
+@@ -1172,6 +1178,9 @@ public class UdfpsController implements DozeReceiver, Dumpable {
+         }
+         mOnFingerDown = false;
+         unconfigureDisplay(view);
++        if (isOptical() && mOverlay != null) {
++            mOverlay.hideDimLayer();
++        }
+         cancelAodSendFingerUpAction();
+     }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsControllerOverlay.kt b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsControllerOverlay.kt
+index 2af37dd8f..16740d470 100644
+--- a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsControllerOverlay.kt
++++ b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsControllerOverlay.kt
+@@ -339,9 +339,7 @@ constructor(
+         }
+         udfpsOverlayInteractor.stopHandlingTouches()
+         udfpsDisplayModeProvider.disable(null)
+-        if (wasShowing) {
+-            udfpsHelper?.removeDimLayer()
+-        }
++        udfpsHelper?.removeDimLayer()
+         getTouchOverlay()?.apply {
+             if (this.parent != null) {
+                 if (Build.IS_DEBUGGABLE) {
+@@ -365,6 +363,16 @@ constructor(
+         return wasShowing
+     }
+ 
++    /** Show the framework dim layer immediately when a finger presses the optical sensor. */
++    fun showDimLayer() {
++        udfpsHelper?.showDimLayer()
++    }
++
++    /** Hide the framework dim layer immediately when a finger lifts or capture completes. */
++    fun hideDimLayer() {
++        udfpsHelper?.hideDimLayer()
++    }
++
+     /** Cancel this request. */
+     fun cancel() {
+         try {
+diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsHelper.kt b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsHelper.kt
+index 56ad789a3..b9a551d7e 100644
+--- a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsHelper.kt
++++ b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsHelper.kt
+@@ -16,12 +16,10 @@
+ 
+ package com.android.systemui.biometrics
+ 
+-import android.animation.ValueAnimator
+ import android.annotation.UiThread
+ import android.content.Context
+ import android.graphics.Color
+ import android.graphics.PixelFormat
+-import android.hardware.biometrics.BiometricRequestConstants.REASON_AUTH_KEYGUARD
+ import android.hardware.biometrics.BiometricRequestConstants.RequestReason
+ import android.hardware.display.DisplayManager
+ import android.util.Log
+@@ -29,16 +27,11 @@ import android.view.Display
+ import android.view.View
+ import android.view.WindowManager
+ import androidx.core.view.isVisible
+-import androidx.lifecycle.Lifecycle
+-import androidx.lifecycle.repeatOnLifecycle
+-import com.android.systemui.lifecycle.repeatWhenAttached
+ import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractor
+ import com.android.systemui.shade.domain.interactor.ShadeInteractor
+-import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.Job
+-import kotlinx.coroutines.launch
+ 
+ private const val TAG = "UdfpsHelper"
++private const val MIN_DIM_ALPHA = 1f / 255f
+ 
+ /**
+  * Facilitates implementations that use GHBM where dim layer
+@@ -48,16 +41,16 @@ private const val TAG = "UdfpsHelper"
+ class UdfpsHelper(
+     private val context: Context,
+     private val windowManager: WindowManager,
+-    private val shadeInteractor: ShadeInteractor,
++    @Suppress("UNUSED_PARAMETER") shadeInteractor: ShadeInteractor,
+     @RequestReason val requestReason: Int,
+-    private val brightnessMirrorShowingInteractor: BrightnessMirrorShowingInteractor,
++    @Suppress("UNUSED_PARAMETER") brightnessMirrorShowingInteractor: BrightnessMirrorShowingInteractor,
+     private var view: View = View(context).apply {
+         setBackgroundColor(Color.BLACK)
+-        visibility = View.GONE
++        alpha = 1.0f
++        visibility = View.VISIBLE
+     }
+ ) {
+     private val displayManager = context.getSystemService(DisplayManager::class.java)!!
+-    private val isKeyguard = requestReason == REASON_AUTH_KEYGUARD
+ 
+     private val currentBrightness: Float get() =
+         displayManager.getBrightness(Display.DEFAULT_DISPLAY)
+@@ -71,14 +64,20 @@ class UdfpsHelper(
+             val (brightness, alpha) = it.split(",").map { value -> value.trim().toInt() }
+             brightness to alpha
+         }
+-    val maxPanelBrightness: Int = brightnessAlphaMap.keys.max()
++    val maxPanelBrightness: Int = brightnessAlphaMap.keys.maxOrNull() ?: 255
++
++    private var isAdded = false
++    private var isDimmed = false
+ 
+     private val dimLayoutParams = WindowManager.LayoutParams(
+         WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL,
+         0 /* flags are set in computeLayoutParams() */,
+         PixelFormat.TRANSPARENT
+     ).apply {
+-        title = "Dim Layer for UDFPS"
++        // Match vendor HWC Gralloc4 substring ("hbm_overlay") so HWC/DRM triggers HBM_ENABLE
++        // atomically on the exact VSYNC this layer becomes visible (alpha > 0f) and clears it
++        // atomically when alpha returns to 0f.
++        title = "hbm_overlay"
+         fitInsetsTypes = 0
+         gravity = android.view.Gravity.TOP or android.view.Gravity.LEFT
+         layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+@@ -89,28 +88,15 @@ class UdfpsHelper(
+         // Avoid announcing window title
+         accessibilityTitle = " "
+         inputFeatures = WindowManager.LayoutParams.INPUT_FEATURE_SPY
+-    }
+-
+-    private val alphaAnimator = ValueAnimator().apply {
+-        duration = 800L
+-        addUpdateListener { animator ->
+-            view.alpha = animator.animatedValue as Float
+-            dimLayoutParams.alpha = animator.animatedValue as Float
+-            try {
+-                windowManager.updateViewLayout(view, dimLayoutParams)
+-            } catch (e: IllegalArgumentException) {
+-                Log.e(TAG, "View not attached to WindowManager", e)
+-            }
+-        }
++        alpha = 0f
+     }
+ 
+     private val displayListener = object : DisplayManager.DisplayListener {
+         override fun onDisplayAdded(displayId: Int) {}
+ 
+         override fun onDisplayChanged(displayId: Int) {
+-            if (displayId == Display.DEFAULT_DISPLAY) {
+-                brightnessToAlpha()
+-                windowManager.updateViewLayout(view, dimLayoutParams)
++            if (displayId == Display.DEFAULT_DISPLAY && isAdded && isDimmed) {
++                updateDimAlpha()
+             }
+         }
+ 
+@@ -134,6 +120,9 @@ class UdfpsHelper(
+             .firstOrNull { it.key >= brightness } ?: return 0f
+         val (lowerBrightness, lowerAlpha) = lowerEntry
+         val (upperBrightness, upperAlpha) = upperEntry
++        if (lowerBrightness == upperBrightness) {
++            return lowerAlpha.div(255.0f)
++        }
+ 
+         return interpolate(
+             brightness.toFloat(),
+@@ -148,24 +137,53 @@ class UdfpsHelper(
+     // than what is set on config_screenBrightnessSettingMinimumFloat.
+     // While it's possible to operate with floats, the dimming array was made by referencing
+     // brightness_alpha_lut array from the kernel. This provides a comparable array.
+-    private fun brightnessToAlpha() {
++    private fun computeTargetAlpha(): Float {
++        if (brightnessAlphaMap.isEmpty()) {
++            return 0f
++        }
++        val hasValidBounds = minBrightness >= 0f && maxBrightness >= minBrightness
++        val minBound = if (hasValidBounds) minBrightness else 0f
++        val maxBound = if (hasValidBounds) maxBrightness else 1f
++        val rawBrightness = currentBrightness
++        val safeBrightness = if (rawBrightness.isNaN()) minBound else rawBrightness
+         val adjustedBrightness =
+-            (currentBrightness.coerceIn(minBrightness, maxBrightness) * maxPanelBrightness).toInt()
++            (safeBrightness.coerceIn(minBound, maxBound) * maxPanelBrightness).toInt()
+ 
+-        val targetAlpha = brightnessAlphaMap[adjustedBrightness]?.div(255.0f)
+-            ?: interpolateAlpha(adjustedBrightness)
++        // Clamp minimum alpha to 1/255 so SurfaceFlinger (color.a > 0f) always submits the
++        // hbm_overlay layer to HWC even at maximum panel brightness.
++        val targetAlpha = (brightnessAlphaMap[adjustedBrightness]?.div(255.0f)
++            ?: interpolateAlpha(adjustedBrightness)).coerceIn(MIN_DIM_ALPHA, 1f)
+ 
+         Log.i(TAG, "Adjusted Brightness: $adjustedBrightness, Alpha: $targetAlpha")
++        return targetAlpha
++    }
+ 
+-        alphaAnimator.setFloatValues(view.alpha, targetAlpha)
+-        // Set the dim for both the view and the layout
+-        view.alpha = targetAlpha
++    private fun updateDimAlpha() {
++        val targetAlpha = computeTargetAlpha()
++        // Keep view.alpha at 1.0f and apply dimming solely via WindowManager.LayoutParams.alpha
++        // to avoid compounding opacity to targetAlpha^2.
++        view.alpha = 1.0f
+         dimLayoutParams.alpha = targetAlpha
++        try {
++            windowManager.updateViewLayout(view, dimLayoutParams)
++        } catch (e: IllegalArgumentException) {
++            Log.e(TAG, "View not attached to WindowManager", e)
++        }
+     }
+ 
+     fun addDimLayer() {
+-        brightnessToAlpha()
++        if (isAdded) {
++            return
++        }
++        isDimmed = false
++        view.alpha = 1.0f
++        // Keep the black view visible at alpha=0f while attached so its surface stays pre-drawn
++        // (omitted from HWC validateDisplay by SurfaceFlinger at color.a == 0f) and showDimLayer()
++        // submits hbm_overlay with 0ms relayout/draw latency.
++        view.isVisible = true
++        dimLayoutParams.alpha = 0f
+         windowManager.addView(view, dimLayoutParams)
++        isAdded = true
+         displayManager.registerDisplayListener(
+             displayListener,
+             null,
+@@ -173,45 +191,41 @@ class UdfpsHelper(
+         )
+     }
+ 
+-    fun removeDimLayer() {
+-        windowManager.removeView(view)
+-        displayManager.unregisterDisplayListener(displayListener)
++    fun showDimLayer() {
++        if (!isAdded) {
++            return
++        }
++        isDimmed = true
++        view.isVisible = true
++        updateDimAlpha()
+     }
+ 
+-    init {
+-        view.repeatWhenAttached {
+-            repeatOnLifecycle(Lifecycle.State.CREATED) {
+-                listenForBrightnessMirror(this)
+-
+-                if (isKeyguard) {
+-                    listenForShadeTouchability(this)
+-                }
+-            }
++    fun hideDimLayer() {
++        if (!isAdded || !isDimmed) {
++            return
+         }
+-
+-        if (!isKeyguard) {
+-            view.isVisible = true
++        isDimmed = false
++        dimLayoutParams.alpha = 0f
++        try {
++            windowManager.updateViewLayout(view, dimLayoutParams)
++        } catch (e: IllegalArgumentException) {
++            Log.e(TAG, "View not attached to WindowManager", e)
+         }
+     }
+ 
+-    private suspend fun listenForBrightnessMirror(scope: CoroutineScope): Job {
+-        return scope.launch {
+-            brightnessMirrorShowingInteractor.isShowing.collect {
+-                view.isVisible = !it
+-            }
++    fun removeDimLayer() {
++        isDimmed = false
++        view.isVisible = false
++        dimLayoutParams.alpha = 0f
++        if (!isAdded) {
++            return
+         }
+-    }
+-
+-    private suspend fun listenForShadeTouchability(scope: CoroutineScope): Job {
+-        return scope.launch {
+-            shadeInteractor.isShadeTouchable.collect {
+-                view.isVisible = it
+-                if (view.isVisible) {
+-                    brightnessToAlpha()
+-                    alphaAnimator.cancel()
+-                    alphaAnimator.start()
+-                }
+-            }
++        isAdded = false
++        try {
++            windowManager.removeView(view)
++        } catch (e: IllegalArgumentException) {
++            Log.e(TAG, "View not attached to WindowManager", e)
+         }
++        displayManager.unregisterDisplayListener(displayListener)
+     }
+ }

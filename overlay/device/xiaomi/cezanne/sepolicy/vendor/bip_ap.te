@@ -1,0 +1,1 @@
+allow bip_ap vendor_bip_ap_socket:sock_file rw_file_perms;

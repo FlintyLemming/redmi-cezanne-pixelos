@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="gh-cezanne" fetch="https://github.com/" />
+
+  <!-- LineageOS 24.0 MediaTek & Xiaomi HALs / SELinux policies, pinned to exact tested commits -->
+  <project path="hardware/mediatek"
+           name="LineageOS/android_hardware_mediatek"
+           remote="gh-cezanne"
+           revision="d0cf8d35879a286ca137c63a9f21e144078caceb"
+           upstream="lineage-24.0"
+           clone-depth="1" />
+  <project path="device/mediatek/sepolicy_vndr"
+           name="LineageOS/android_device_mediatek_sepolicy_vndr"
+           remote="gh-cezanne"
+           revision="fb629968aed5f1741e1ac9b773c94f635661f027"
+           upstream="lineage-24.0"
+           clone-depth="1" />
+  <project path="hardware/xiaomi"
+           name="LineageOS/android_hardware_xiaomi"
+           remote="gh-cezanne"
+           revision="6e2817c4ae7c381d692c30e4165ab9017afa5afc"
+           upstream="lineage-24.0"
+           clone-depth="1" />
+
+  <!--
+    Backported Linux 4.14.357-openela kernel base (mt6873-dev/android_kernel_xiaomi_mt6875),
+    pinned to the exact base commit so patches/device/kernel__xiaomi__mt6885.patch applies cleanly.
+  -->
+  <project path="kernel/xiaomi/mt6885"
+           name="mt6873-dev/android_kernel_xiaomi_mt6875"
+           remote="gh-cezanne"
+           revision="2ad22b3876ada166819c740d3b9f990c678db7fd"
+           upstream="SukiSU-Ultra"
+           clone-depth="1" />
+</manifest>

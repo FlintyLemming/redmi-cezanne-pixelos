@@ -1,0 +1,2 @@
+# PixelOS BatteryService config_oemFastChargerStatusPaths
+allow system_server sysfs_oem_fastcharge:file r_file_perms;

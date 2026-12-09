@@ -1,0 +1,13 @@
+connect: 1
+fcntl: 1
+socket: 1
+clock_nanosleep: 1
+eventfd2: 1
+setsockopt: 1
+sendmsg: 1
+bind: 1
+listen: 1
+getpriority: 1
+mlock: 1
+munlock: 1
+fchmod: 1

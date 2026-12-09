@@ -1,0 +1,125 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+on init
+    # Allow both lights HAL and charger to access left LED
+    chown system system /sys/class/leds/red/brightness
+    chown system system /sys/class/leds/green/brightness
+    chown system system /sys/class/leds/blue/brightness
+    symlink /dev/block/platform/bootdevice /dev/block/bootdevice
+
+    # ZRAM setup
+    write /sys/block/zram0/comp_algorithm lz4
+    write /proc/sys/vm/page-cluster 0
+
+on post-fs
+    # Kernel 4.14 f_rndis registers "rndis" (not "mtk_rndis")
+    mkdir /config/usb_gadget/g1/functions/rndis.gs4
+    write /config/usb_gadget/g1/functions/rndis.gs4/class e0
+    write /config/usb_gadget/g1/functions/rndis.gs4/subclass 01
+    write /config/usb_gadget/g1/functions/rndis.gs4/protocol 03
+    write /config/usb_gadget/g1/functions/rndis.gs4/os_desc/interface.rndis/compatible_id RNDIS
+    write /config/usb_gadget/g1/functions/rndis.gs4/ifname rndis%d
+    chown system system /config/usb_gadget/g1/functions/rndis.gs4
+    chown system system /config/usb_gadget/g1/functions/rndis.gs4/class
+    chown system system /config/usb_gadget/g1/functions/rndis.gs4/dev_addr
+    chown system system /config/usb_gadget/g1/functions/rndis.gs4/host_addr
+    chown system system /config/usb_gadget/g1/functions/rndis.gs4/ifname
+    chown system system /config/usb_gadget/g1/functions/rndis.gs4/os_desc
+    chown system system /config/usb_gadget/g1/functions/rndis.gs4/os_desc/interface.rndis
+    chown system system /config/usb_gadget/g1/functions/rndis.gs4/os_desc/interface.rndis/compatible_id
+    chown system system /config/usb_gadget/g1/functions/rndis.gs4/os_desc/interface.rndis/sub_compatible_id
+    chown system system /config/usb_gadget/g1/functions/rndis.gs4/protocol
+    chown system system /config/usb_gadget/g1/functions/rndis.gs4/qmult
+    chown system system /config/usb_gadget/g1/functions/rndis.gs4/subclass
+    setprop vendor.usb.rndis.config rndis.gs4
+
+    # init.mediatek.usb.rc creates ncm.gs9 but chowns ncm.gs6
+    chown system system /config/usb_gadget/g1/functions/ncm.gs9
+    chown system system /config/usb_gadget/g1/functions/ncm.gs9/dev_addr
+    chown system system /config/usb_gadget/g1/functions/ncm.gs9/host_addr
+    chown system system /config/usb_gadget/g1/functions/ncm.gs9/ifname
+    chown system system /config/usb_gadget/g1/functions/ncm.gs9/os_desc
+    chown system system /config/usb_gadget/g1/functions/ncm.gs9/os_desc/interface.ncm
+    chown system system /config/usb_gadget/g1/functions/ncm.gs9/os_desc/interface.ncm/compatible_id
+    chown system system /config/usb_gadget/g1/functions/ncm.gs9/os_desc/interface.ncm/sub_compatible_id
+    chown system system /config/usb_gadget/g1/functions/ncm.gs9/qmult
+
+on boot
+    # Left RGB pop-up LED
+    chown system system /sys/class/leds/red/breath
+    chown system system /sys/class/leds/red/currents
+    chown system system /sys/class/leds/red/imax
+    chown system system /sys/class/leds/red/cex
+    chown system system /sys/class/leds/red/mpulse
+    chown system system /sys/class/leds/red/led_time
+    chown system system /sys/class/leds/red/right_led_en
+    chown system system /sys/class/leds/green/breath
+    chown system system /sys/class/leds/green/currents
+    chown system system /sys/class/leds/green/imax
+    chown system system /sys/class/leds/green/cex
+    chown system system /sys/class/leds/green/mpulse
+    chown system system /sys/class/leds/green/led_time
+    chown system system /sys/class/leds/green/right_led_en
+    chown system system /sys/class/leds/blue/breath
+    chown system system /sys/class/leds/blue/currents
+    chown system system /sys/class/leds/blue/imax
+    chown system system /sys/class/leds/blue/cex
+    chown system system /sys/class/leds/blue/mpulse
+    chown system system /sys/class/leds/blue/led_time
+
+    # Right RGB pop-up LED
+    chown system system /sys/class/leds/red-right/brightness
+    chown system system /sys/class/leds/red-right/breath
+    chown system system /sys/class/leds/red-right/currents
+    chown system system /sys/class/leds/red-right/imax
+    chown system system /sys/class/leds/red-right/cex
+    chown system system /sys/class/leds/red-right/mpulse
+    chown system system /sys/class/leds/red-right/led_time
+    chown system system /sys/class/leds/green-right/brightness
+    chown system system /sys/class/leds/green-right/breath
+    chown system system /sys/class/leds/green-right/currents
+    chown system system /sys/class/leds/green-right/imax
+    chown system system /sys/class/leds/green-right/cex
+    chown system system /sys/class/leds/green-right/mpulse
+    chown system system /sys/class/leds/green-right/led_time
+    chown system system /sys/class/leds/blue-right/brightness
+    chown system system /sys/class/leds/blue-right/breath
+    chown system system /sys/class/leds/blue-right/currents
+    chown system system /sys/class/leds/blue-right/imax
+    chown system system /sys/class/leds/blue-right/cex
+    chown system system /sys/class/leds/blue-right/mpulse
+    chown system system /sys/class/leds/blue-right/led_time
+
+    # Display HBM / brightness_clone nodes for UDFPS and XiaomiParts
+    chown system system /sys/class/drm/card0-DSI-1/disp_param
+    chmod 0664 /sys/class/drm/card0-DSI-1/disp_param
+    chown system system /sys/class/drm/card0-DSI-1/brightness_clone
+    chmod 0660 /sys/class/drm/card0-DSI-1/brightness_clone
+
+    # Goodix UDFPS device nodes (migrated from stock init.mfp-daemon.rc)
+    chown system system /dev/goodix_fp
+    chmod 0660 /dev/goodix_fp
+    chown system system /sys/bus/platform/devices/fingerprint/clk_enable
+    chmod 0660 /sys/bus/platform/devices/fingerprint/clk_enable
+    chown system system /sys/bus/platform/devices/fingerprint/wakeup_enable
+    chmod 0660 /sys/bus/platform/devices/fingerprint/wakeup_enable
+    chown system system /sys/bus/platform/devices/fingerprint/irq
+    chmod 0660 /sys/bus/platform/devices/fingerprint/irq
+    chown system system /sys/bus/platform/devices/fingerprint/hw_reset
+    chmod 0660 /sys/bus/platform/devices/fingerprint/hw_reset
+    chown system system /sys/bus/spi/devices/spi5.0/authen_fd/performance
+    chmod 0660 /sys/bus/spi/devices/spi5.0/authen_fd/performance
+    chown system system /sys/bus/platform/devices/fingerprint/fingerdown_wait
+
+on post-fs-data
+    mkdir /data/vendor/misc 01771 system system
+    mkdir /data/vendor/misc/mi_fp 0770 system system
+    mkdir /mnt/vendor/persist/mi_fp 0770 system system
+    mkdir /data/vendor/fpc 0770 system system
+    mkdir /data/vendor/fpdump 0770 system system
+    mkdir /data/vendor/goodix 0770 system system
+    mkdir /mnt/vendor/persist/goodix 0770 system system
+    stop console

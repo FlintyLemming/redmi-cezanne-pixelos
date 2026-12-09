@@ -1,0 +1,17 @@
+# Audio
+audio.adm.buffering.ms                                  u:object_r:system_audio_prop:s0
+audio_hal.period_multiplier                             u:object_r:system_audio_prop:s0
+
+# Camera
+camera.sensor.                                          u:object_r:system_camera_prop:s0
+
+# Fingerprint
+gf.debug.dump_data                                      u:object_r:system_fingerprint_prop:s0
+gf.debug.dump_bigdata_data                              u:object_r:system_fingerprint_prop:s0
+persist.sys.fp.goodix.                                  u:object_r:system_fingerprint_prop:s0
+persist.sys.fp.info                                     u:object_r:system_fingerprint_prop:s0
+
+# Global
+ro.fota.oem                                             u:object_r:build_prop:s0
+ro.product.marketname                                   u:object_r:build_prop:s0
+ro.miui.build.region                                    u:object_r:build_prop:s0

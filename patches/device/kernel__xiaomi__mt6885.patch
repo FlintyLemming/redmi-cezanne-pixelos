@@ -1,0 +1,6248 @@
+diff --git a/Makefile b/Makefile
+index c0784dbc0..520605a55 100644
+--- a/Makefile
++++ b/Makefile
+@@ -505,12 +505,26 @@ ifneq ($(KBUILD_SRC),)
+ endif
+ 
+ ifeq ($(cc-name),clang)
+-ifneq ($(CROSS_COMPILE),)
+-CLANG_TRIPLE	?= $(CROSS_COMPILE)
++CLANG_TARGET_FLAGS_arm		:= arm-linux-gnueabi
++CLANG_TARGET_FLAGS_arm64	:= aarch64-linux-gnu
++CLANG_TARGET_FLAGS_x86		:= x86_64-linux-gnu
++CLANG_TARGET_FLAGS		:= $(CLANG_TARGET_FLAGS_$(SRCARCH))
++
++ifneq ($(CLANG_TRIPLE),)
+ CLANG_FLAGS	+= --target=$(notdir $(CLANG_TRIPLE:%-=%))
++else ifneq ($(CROSS_COMPILE),)
++CLANG_FLAGS	+= --target=$(notdir $(CROSS_COMPILE:%-=%))
++else ifneq ($(CLANG_TARGET_FLAGS),)
++CLANG_FLAGS	+= --target=$(CLANG_TARGET_FLAGS)
++endif
++
+ ifeq ($(shell $(srctree)/scripts/clang-android.sh $(CC) $(CLANG_FLAGS)), y)
+ $(error "Clang with Android --target detected. Did you specify CLANG_TRIPLE?")
+ endif
++
++ifneq ($(LLVM_IAS),1)
++CLANG_FLAGS	+= -no-integrated-as
++ifneq ($(CROSS_COMPILE),)
+ GCC_TOOLCHAIN_DIR := $(dir $(shell which $(CROSS_COMPILE)elfedit))
+ CLANG_FLAGS	+= --prefix=$(GCC_TOOLCHAIN_DIR)$(notdir $(CROSS_COMPILE))
+ GCC_TOOLCHAIN	:= $(realpath $(GCC_TOOLCHAIN_DIR)/..)
+@@ -518,8 +532,8 @@ endif
+ ifneq ($(GCC_TOOLCHAIN),)
+ CLANG_FLAGS	+= --gcc-toolchain=$(GCC_TOOLCHAIN)
+ endif
+-ifneq ($(LLVM_IAS),1)
+-CLANG_FLAGS	+= -no-integrated-as
++else
++CLANG_FLAGS	+= -fintegrated-as
+ endif
+ CLANG_FLAGS	+= -Werror=unknown-warning-option
+ CLANG_FLAGS += -fno-builtin-stpcpy
+diff --git a/arch/arm64/configs/vendor/cezanne_user_defconfig b/arch/arm64/configs/vendor/cezanne_user_defconfig
+index f9ff919cd..0b5568885 100644
+--- a/arch/arm64/configs/vendor/cezanne_user_defconfig
++++ b/arch/arm64/configs/vendor/cezanne_user_defconfig
+@@ -1,8 +1,7 @@
+-CONFIG_CROSS_COMPILE="aarch64-linux-android-"
+-CONFIG_LOCALVERSION="-Ultra"
++CONFIG_LOCALVERSION="-pixelos"
+ # CONFIG_LOCALVERSION_AUTO is not set
+-# CONFIG_FHANDLE is not set
+-CONFIG_IKHEADERS=m
++CONFIG_FHANDLE=y
++# CONFIG_IKHEADERS is not set
+ CONFIG_LOG_BUF_SHIFT=21
+ CONFIG_UCLAMP_TASK=y
+ CONFIG_UCLAMP_GROUPS_COUNT=32
+@@ -16,7 +15,7 @@ CONFIG_DEFAULT_USE_ENERGY_AWARE=y
+ # CONFIG_RD_LZMA is not set
+ # CONFIG_RD_XZ is not set
+ # CONFIG_RD_LZO is not set
+-# CONFIG_RD_LZ4 is not set
++CONFIG_RD_LZ4=y
+ CONFIG_SYSCTL_SYSCALL=y
+ # CONFIG_KALLSYMS_BASE_RELATIVE is not set
+ # CONFIG_SLUB_DEBUG is not set
+@@ -229,10 +228,10 @@ CONFIG_MTK_TIMER_TIMESYNC=y
+ CONFIG_MTK_FREQ_HOPPING=y
+ CONFIG_MTK_TINYSYS_SSPM_SUPPORT=y
+ CONFIG_MTK_GPU_SUPPORT=y
+-CONFIG_MTK_GPU_VERSION="mali valhall r34p0"
++CONFIG_MTK_GPU_VERSION="mali valhall r32p1"
+ CONFIG_MTK_GPU_COMMON_DVFS_SUPPORT=y
+ CONFIG_MTK_GPU_SWPM_SUPPORT=y
+-CONFIG_MTK_VIBRATOR=y
++# CONFIG_MTK_VIBRATOR is not set
+ CONFIG_INPUT_AW8697_HAPTIC=y
+ CONFIG_MTK_SYNC=y
+ CONFIG_MTK_VPU_SUPPORT=y
+@@ -248,7 +247,7 @@ CONFIG_SCSI_UFSHCD=y
+ CONFIG_SCSI_UFSHCD_PLATFORM=y
+ CONFIG_MTK_UFS_SUPPORT=y
+ CONFIG_UFSFEATURE=y
+-# CONFIG_UFSHPB is not set
++CONFIG_UFSHPB=y
+ CONFIG_UFSTW=y
+ CONFIG_UFSTW_IGNORE_GUARANTEE_BIT=y
+ CONFIG_SCSI_SKHPB=y
+@@ -405,9 +404,11 @@ CONFIG_DUAL_ROLE_USB_INTF=y
+ CONFIG_USB_GADGET_VBUS_DRAW=500
+ CONFIG_USB_CONFIGFS_SERIAL=y
+ CONFIG_USB_CONFIGFS_ACM=y
++CONFIG_USB_CONFIGFS_NCM=y
+ CONFIG_USB_CONFIGFS_RNDIS=y
+ CONFIG_USB_CONFIGFS_MASS_STORAGE=y
+ CONFIG_USB_CONFIGFS_F_HID=y
++CONFIG_USB_CONFIGFS_F_UVC=y
+ CONFIG_MMC=y
+ CONFIG_MMC_BLOCK_MINORS=32
+ CONFIG_MMC_CRYPTO=y
+@@ -470,15 +471,15 @@ CONFIG_NLS_ASCII=y
+ CONFIG_NLS_ISO8859_1=y
+ CONFIG_NLS_UTF8=y
+ CONFIG_PRINTK_TIME=y
+-CONFIG_DYNAMIC_DEBUG=y
+-CONFIG_DEBUG_INFO=y
++# CONFIG_DYNAMIC_DEBUG is not set
++# CONFIG_DEBUG_INFO is not set
+ CONFIG_FRAME_WARN=3600
+-CONFIG_PANIC_ON_OOPS=y
++# CONFIG_PANIC_ON_OOPS is not set
+ CONFIG_PANIC_TIMEOUT=1
+ CONFIG_SCHEDSTATS=y
+ # CONFIG_DEBUG_PREEMPT is not set
+ # CONFIG_DEBUG_BUGVERBOSE is not set
+-CONFIG_RCU_CPU_STALL_TIMEOUT=60
++CONFIG_RCU_CPU_STALL_TIMEOUT=10
+ CONFIG_FAULT_INJECTION=y
+ CONFIG_ENABLE_DEFAULT_TRACERS=y
+ CONFIG_MTK_SCHED_TRACERS=y
+@@ -524,3 +525,83 @@ CONFIG_WLAN_DRV_BUILD_IN=y
+ CONFIG_KPROBES=y
+ CONFIG_HAVE_KPROBES=y
+ CONFIG_KPROBE_EVENTS=y
++
++# PixelOS 17 + MIUI 14 (V14.0.5.0.SJNCNXM) Android 12 firmware alignment
++# CONFIG_COMPAT_VDSO is not set
++CONFIG_MICROTRUST_TEE_VERSION="400"
++CONFIG_TEE=y
++CONFIG_MODVERSIONS=y
++CONFIG_LTO_NONE=y
++# CONFIG_LTO_CLANG is not set
++# CONFIG_THINLTO is not set
++# CONFIG_CFI_CLANG is not set
++# CONFIG_CFI_CLANG_SHADOW is not set
++CONFIG_SECURITY_SELINUX_BOOTPARAM=y
++CONFIG_SECURITY_SELINUX_BOOTPARAM_VALUE=1
++CONFIG_MI_DISP_FEATURE=y
++CONFIG_FUSE_FS=y
++CONFIG_UNICODE=y
++CONFIG_ZRAM_WRITEBACK=y
++CONFIG_MI_MEMORY_SYSFS=y
++CONFIG_MTK_GPS_EMI=y
++CONFIG_MTK_MDDP_WH_SUPPORT=y
++CONFIG_MTK_SKB_OWNER=y
++CONFIG_MMC_CRYPTO_LEGACY=y
++CONFIG_MTK_DRM_KEY_MNG_SUPPORT=y
++CONFIG_MTK_GPU_OPP_STATS_SUPPORT=y
++CONFIG_MTK_HDR_COLOR_GAIN_RGB=0
++CONFIG_MTK_LPM_GS_DUMP_VERSION="v1"
++CONFIG_MTK_SOCINFO=y
++CONFIG_MTK_SVP_ON_MTEE_SUPPORT=y
++CONFIG_MTK_TINYSYS_SSPM_VERSION=""
++CONFIG_MTK_VOW_DSP_VERSION=""
++CONFIG_CUSTOM_KERNEL_BAROMETER=y
++CONFIG_NF_CONNTRACK_PROCFS=y
++CONFIG_TYPEC=y
++CONFIG_FIXED_PHY=y
++CONFIG_MDIO_BUS=y
++CONFIG_MDIO_DEVICE=y
++CONFIG_OF_MDIO=y
++CONFIG_PHYLIB=y
++CONFIG_SOC_BUS=y
++CONFIG_SWPHY=y
++CONFIG_USB_USBNET=y
++CONFIG_USB_ARMLINUX=y
++CONFIG_USB_BELKIN=y
++CONFIG_USB_NET_AX88179_178A=y
++CONFIG_USB_NET_AX8817X=y
++CONFIG_USB_NET_CDCETHER=y
++CONFIG_USB_NET_CDC_NCM=y
++CONFIG_USB_NET_CDC_SUBSET=y
++CONFIG_USB_NET_CDC_SUBSET_ENABLE=y
++CONFIG_USB_NET_NET1080=y
++CONFIG_USB_NET_ZAURUS=y
++# CONFIG_MTK_VOLUP_LONG_PRESS_PANIC is not set
++# CONFIG_KSU is not set
++
++# Android 17 BPF, cgroup v2, EROFS, tc, and crypto
++CONFIG_BPF=y
++CONFIG_BPF_SYSCALL=y
++CONFIG_CGROUP_BPF=y
++CONFIG_BPF_JIT=y
++CONFIG_XDP_SOCKETS=y
++CONFIG_BLK_CGROUP=y
++CONFIG_CGROUP_FREEZER=y
++CONFIG_CGROUP_PIDS=y
++CONFIG_PSI=y
++CONFIG_NET_CLS_BPF=y
++CONFIG_NET_ACT_BPF=y
++CONFIG_NET_CLS_ACT=y
++CONFIG_NET_SCH_INGRESS=y
++CONFIG_NET_ACT_POLICE=y
++CONFIG_NET_CLS_MATCHALL=y
++CONFIG_NET_SCH_TBF=y
++CONFIG_EROFS_FS=y
++CONFIG_EROFS_FS_XATTR=y
++CONFIG_EROFS_FS_POSIX_ACL=y
++CONFIG_EROFS_FS_SECURITY=y
++CONFIG_EROFS_FS_ZIP=y
++CONFIG_CRYPTO_CHACHA20=y
++CONFIG_CRYPTO_CHACHA20POLY1305=y
++CONFIG_CRYPTO_POLY1305=y
++CONFIG_SONY_FF=y
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index fad068277..bbe17015f 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -2633,8 +2633,15 @@ static void mtk_ovl_all_layer_off(struct mtk_ddp_comp *comp,
+ 	 * as readl while writing the new value in GCE. This function should
+ 	 * only used in driver probe.
+ 	 */
+-	if (keep_first_layer)
+-		phy_layer0_on = readl(comp->regs + DISP_REG_OVL_SRC_CON) & 0x1;
++	if (keep_first_layer) {
++		unsigned int src_con = readl(comp->regs + DISP_REG_OVL_SRC_CON);
++		unsigned int dp_con =
++			readl(comp->regs + DISP_REG_OVL_DATAPATH_CON);
++
++		DDPMSG("%s: lk src_con=0x%x dp_con=0x%x\n",
++		       mtk_dump_comp_str(comp), src_con, dp_con);
++		phy_layer0_on = src_con & 0x1;
++	}
+ 	if (phy_layer0_on)
+ 		cmdq_pkt_write(handle, comp->cmdq_base,
+ 			       comp->regs_pa + DISP_REG_OVL_SRC_CON, 0x1, ~0);
+diff --git a/drivers/gpu/drm/mediatek/mtk_drm_crtc.c b/drivers/gpu/drm/mediatek/mtk_drm_crtc.c
+index 365360c87..8ae3e9313 100644
+--- a/drivers/gpu/drm/mediatek/mtk_drm_crtc.c
++++ b/drivers/gpu/drm/mediatek/mtk_drm_crtc.c
+@@ -4714,6 +4714,24 @@ void mtk_crtc_config_default_path(struct mtk_drm_crtc *mtk_crtc)
+ 	cmdq_pkt_destroy(cmdq_handle);
+ }
+ 
++static void mtk_crtc_all_layer_off(struct mtk_drm_crtc *mtk_crtc,
++				   struct cmdq_pkt *cmdq_handle)
++{
++	int i, j, keep_first_layer;
++	struct mtk_ddp_comp *comp;
++
++	keep_first_layer = true;
++	for_each_comp_in_cur_crtc_path(comp, mtk_crtc, i, j)
++		mtk_ddp_comp_io_cmd(comp, cmdq_handle,
++			OVL_ALL_LAYER_OFF, &keep_first_layer);
++
++	if (mtk_crtc->is_dual_pipe) {
++		for_each_comp_in_dual_pipe(comp, mtk_crtc, i, j)
++			mtk_ddp_comp_io_cmd(comp, cmdq_handle,
++				OVL_ALL_LAYER_OFF, &keep_first_layer);
++	}
++}
++
+ void mtk_crtc_stop_ddp(struct mtk_drm_crtc *mtk_crtc,
+ 		       struct cmdq_pkt *cmdq_handle)
+ {
+@@ -5295,22 +5313,16 @@ void mtk_crtc_first_enable_ddp_config(struct mtk_drm_crtc *mtk_crtc)
+ 			__get_golden_setting_context(mtk_crtc);
+ 	mtk_crtc_pkt_create(&cmdq_handle, &mtk_crtc->base,
+ 		mtk_crtc->gce_obj.client[CLIENT_CFG]);
++	cmdq_pkt_clear_event(cmdq_handle,
++			     mtk_crtc->gce_obj.event[EVENT_CMD_EOF]);
+ 	cmdq_pkt_clear_event(cmdq_handle,
+ 			     mtk_crtc->gce_obj.event[EVENT_VDO_EOF]);
+ 	mtk_crtc_wait_frame_done(mtk_crtc, cmdq_handle, DDP_FIRST_PATH, 0);
+ 
+-	/*1. Keep the LK logo layers (A12 mtk_crtc_first_enable_ddp_config
+-	 * has no all_layer_off - reversed from kernel.elf @0x-7ff77a9128).
+-	 * The old code turned every layer + its layer RDMA off here, so the
+-	 * first set(STREAM_DIRTY) (enable's "set dirty for cmd mode" or the
+-	 * backlight's check_trigger) woke the trig loop into an EMPTY
+-	 * trigger: no layer RDMA -> OVL produced nothing -> DSI waited for
+-	 * data forever -> FRAME_DONE(57) never fired -> loop deadlocked ->
+-	 * screen stuck on the LK splash (the "second logo never shows"
+-	 * bug). A12 keeps the LK layers (addresses are re-pointed at the
+-	 * DRM fbdev mva right below), so an early trigger still has a data
+-	 * path and 57 fires; the first SF commit then takes the layers over.
++	/* 1. Show LK logo only (keep L0 if active, force relay/off on all
++	 * other layers and unused OVLs - matches stock V14.0.5.0 @0x7d71d4).
+ 	 */
++	mtk_crtc_all_layer_off(mtk_crtc, cmdq_handle);
+ /*2. Load Round Corner */
+ #ifdef CONFIG_MTK_ROUND_CORNER_SUPPORT
+ 	mtk_crtc_load_round_corner_pattern(&mtk_crtc->base, cmdq_handle);
+@@ -5339,12 +5351,8 @@ void mtk_crtc_first_enable_ddp_config(struct mtk_drm_crtc *mtk_crtc)
+ 	cmdq_pkt_flush(cmdq_handle);
+ 	cmdq_pkt_destroy(cmdq_handle);
+ 
+-	/* A12 first_enable ends here: it only sets STREAM_EOF (already set
+-	 * by mtk_crtc_clear_wait_event at loop start), it does NOT call
+-	 * set_dirty - setting DIRTY here wakes the trig loop before any
+-	 * commit, and with the old all_layer_off that meant an empty
+-	 * trigger with no data path (see above).
+-	 */
++	if (mtk_crtc_is_frame_trigger_mode(&mtk_crtc->base))
++		mtk_crtc_set_dirty(mtk_crtc);
+ }
+ 
+ void mtk_drm_crtc_first_enable(struct drm_crtc *crtc)
+diff --git a/drivers/gpu/drm/mediatek/mtk_drm_drv.c b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
+index 979a671bf..e922a41e8 100644
+--- a/drivers/gpu/drm/mediatek/mtk_drm_drv.c
++++ b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
+@@ -663,10 +663,20 @@ static void mtk_atomit_doze_update_pq(struct drm_crtc *crtc,
+ 	unsigned int i, j;
+ 	int val;
+ 
++	/* Never issue GCE PQ writes while the CRTC is inactive/powered off
++	 * (screen-off finish or screen-on preparation) or unconfigured.
++	 */
++	if (!crtc->state->active || !mtk_crtc->enabled ||
++	    mtk_crtc->ddp_mode >= DDP_MODE_NR ||
++	    !mtk_crtc->gce_obj.client[CLIENT_CFG])
++		return;
++
+ 	/* stock: doze flag unchanged and still in AOD -> nothing to do */
+ 	if (!doze_changed && doze_active)
+ 		return;
+ 
++	mtk_drm_idlemgr_kick(__func__, crtc, 0);
++
+ 	val = doze_active ? 1 : 0;
+ 
+ 	ddp_ctx = &mtk_crtc->ddp_ctx[mtk_crtc->ddp_mode];
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index bc773639e..7db6a4bd6 100755
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -2262,32 +2262,31 @@ static int mtk_dsi_wait_cmd_frame_done(struct mtk_dsi *dsi,
+ {
+ 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(dsi->encoder.crtc);
+ 	struct cmdq_pkt *handle;
++	bool new_doze_state = mtk_dsi_doze_state(dsi);
+ 
+ 	mtk_crtc_pkt_create(&handle,
+ 		&mtk_crtc->base,
+ 		mtk_crtc->gce_obj.client[CLIENT_CFG]);
+ 
+-	/* A12 mtk_output_dsi_disable packet @0xffffff800889a748,
+-	 * instruction-for-instruction:
+-	 *   wait_no_clear(STREAM_EOF) - loop keeps EOF set between frames,
+-	 *                               passes instantly, does NOT clear it
+-	 *   wait_no_clear(CMD_EOF=57)  - DSI FRAME_DONE, fires every TE
+-	 *                               while the panel still refreshes
+-	 *   wait_no_clear(STREAM_EOF)
+-	 *   clear(STREAM_BLOCK)        - park the loop (it idles on
+-	 *                               wait_no_clear(643) until the next
+-	 *                               hw_block_ready re-arms it)
+-	 * The old set()/set()/set()/NOP version skipped the frame-done
+-	 * handshake; the wait_no_clear forms never block here because the
+-	 * trig loop is still running (encoder disable runs before crtc
+-	 * stop, and EOF stays set between loop frames).
++	/* Wait for any in-flight CMD-mode frame to finish. The trigger loop
++	 * parks on wfe(EVENT_STREAM_DIRTY) between frames and clears
++	 * EVENT_CMD_EOF via wfe() before setting EVENT_STREAM_EOF, so
++	 * waiting unconditionally on EVENT_CMD_EOF when no frame is dirty
++	 * times out (err=-110 on evt=57) and skips clearing EVENT_STREAM_BLOCK.
++	 * Match MTK 4.14 reference: wait on EVENT_STREAM_EOF, only force a
++	 * frame trigger + wait on EVENT_CMD_EOF when entering doze-suspend,
++	 * then clear EVENT_STREAM_BLOCK to park the trigger loop cleanly.
+ 	 */
+ 	cmdq_pkt_wait_no_clear(handle,
+ 		mtk_crtc->gce_obj.event[EVENT_STREAM_EOF]);
+-	cmdq_pkt_wait_no_clear(handle,
+-		mtk_crtc->gce_obj.event[EVENT_CMD_EOF]);
+-	cmdq_pkt_wait_no_clear(handle,
+-		mtk_crtc->gce_obj.event[EVENT_STREAM_EOF]);
++
++	if (new_doze_state && !force_lcm_update) {
++		cmdq_pkt_set_event(handle,
++			mtk_crtc->gce_obj.event[EVENT_STREAM_DIRTY]);
++		cmdq_pkt_wait_no_clear(handle,
++			mtk_crtc->gce_obj.event[EVENT_CMD_EOF]);
++	}
++
+ 	cmdq_pkt_clear_event(handle,
+ 		mtk_crtc->gce_obj.event[EVENT_STREAM_BLOCK]);
+ 
+diff --git a/drivers/media/platform/mtk-vcodec/mt6885/mtk_vcodec_intr.c b/drivers/media/platform/mtk-vcodec/mt6885/mtk_vcodec_intr.c
+index 2297380a5..151359947 100644
+--- a/drivers/media/platform/mtk-vcodec/mt6885/mtk_vcodec_intr.c
++++ b/drivers/media/platform/mtk-vcodec/mt6885/mtk_vcodec_intr.c
+@@ -126,8 +126,8 @@ irqreturn_t mtk_vcodec_lat_dec_irq_handler(int irq, void *priv)
+ 	if (ctx == NULL)
+ 		return IRQ_HANDLED;
+ 
+-	/* check if HW active or not */
+-	cg_status = readl(dev->dec_reg_base[0]);
++	/* check if HW active or not (stock V14.0.5.0 @ 0xec2954 reads VDEC_BASE) */
++	cg_status = readl(dev->dec_reg_base[VDEC_BASE]);
+ 	if ((cg_status & MTK_VDEC_HW_ACTIVE) != 0) {
+ 		mtk_v4l2_err("DEC LAT ISR, VDEC active is not 0x0 (0x%08x)",
+ 					 cg_status);
+@@ -228,13 +228,29 @@ int mtk_vcodec_dec_irq_setup(struct platform_device *pdev,
+ 
+ 	for (i = 0; i < MTK_VDEC_HW_NUM; i++) {
+ 		dev->dec_irq[i] = platform_get_irq(pdev, i);
+-		if (i == MTK_VDEC_CORE)
+-			ret = devm_request_irq(&pdev->dev, dev->dec_irq[i],
+-				mtk_vcodec_dec_irq_handler, 0, pdev->name, dev);
+-		else if (i == MTK_VDEC_LAT)
+-			ret = devm_request_irq(&pdev->dev, dev->dec_irq[i],
+-				mtk_vcodec_lat_dec_irq_handler, 0,
+-					pdev->name, dev);
++		if (i == MTK_VDEC_CORE) {
++			/*
++			 * Match stock V14.0.5.0 (0xec2d08: flags 0x10180) and
++			 * include the DT trigger type so sharing the IRQ line
++			 * with gz-trusty passes __setup_irq regardless of
++			 * probe order.
++			 */
++			unsigned long trig =
++				irq_get_trigger_type(dev->dec_irq[i]);
++
++			ret = devm_request_threaded_irq(&pdev->dev,
++				dev->dec_irq[i], mtk_vcodec_dec_irq_handler,
++				NULL, IRQF_NO_THREAD | IRQF_PROBE_SHARED |
++				IRQF_SHARED | trig, pdev->name, dev);
++		} else if (i == MTK_VDEC_LAT) {
++			unsigned long trig =
++				irq_get_trigger_type(dev->dec_irq[i]);
++
++			ret = devm_request_threaded_irq(&pdev->dev,
++				dev->dec_irq[i],
++				mtk_vcodec_lat_dec_irq_handler, NULL,
++				trig, pdev->name, dev);
++		}
+ 		if (ret) {
+ 			mtk_v4l2_debug(1, "Failed to install dev->dec_irq[%d] %d (%d)",
+ 					i, dev->dec_irq[i],
+diff --git a/drivers/media/platform/mtk-vcodec/mt6885/mtk_vcodec_pm.h b/drivers/media/platform/mtk-vcodec/mt6885/mtk_vcodec_pm.h
+index 4589f350e..ae3a423f9 100644
+--- a/drivers/media/platform/mtk-vcodec/mt6885/mtk_vcodec_pm.h
++++ b/drivers/media/platform/mtk-vcodec/mt6885/mtk_vcodec_pm.h
+@@ -60,9 +60,22 @@ struct mtk_vcodec_pm {
+ 	struct mutex dec_racing_info_mutex;
+ };
+ 
++/*
++ * Match stock V14.0.5.0 cezanne DTB vdec@16000000 10-entry reg layout:
++ *   [0] 0x1602f000 VDEC_SYS         [1] 0x16000000 VDEC_BASE
++ *   [2] 0x16020000 VDEC_VLD         [3] 0x16021000 VDEC_MC
++ *   [4] 0x16023000 VDEC_MV          [5] 0x16025000 VDEC_MISC
++ *   [6] 0x16010000 VDEC_LAT_MISC    [7] 0x16011000 VDEC_LAT_VLD
++ *   [8] 0x16004000 VDEC_RACING_CTRL [9] 0x1600f000 VDEC_SOC_GCON
++ * Without VDEC_BASE/MC/MV, VDEC_RACING_CTRL aliases 0x16025000 (VDEC_MISC),
++ * causing a VDECSYS DEVAPC panic on the first hardware video decode.
++ */
+ enum mtk_dec_dtsi_reg_idx {
+ 	VDEC_SYS,
++	VDEC_BASE,
+ 	VDEC_VLD,
++	VDEC_MC,
++	VDEC_MV,
+ 	VDEC_MISC,
+ 	VDEC_LAT_MISC,
+ 	VDEC_LAT_VLD,
+diff --git a/drivers/misc/mediatek/apusys/mnoc/mt6885/mnoc_met_events.h b/drivers/misc/mediatek/apusys/mnoc/mt6885/mnoc_met_events.h
+index 891e4b692..cdacc9c61 100644
+--- a/drivers/misc/mediatek/apusys/mnoc/mt6885/mnoc_met_events.h
++++ b/drivers/misc/mediatek/apusys/mnoc/mt6885/mnoc_met_events.h
+@@ -20,7 +20,7 @@
+ #include <linux/tracepoint.h>
+ #include "mnoc_hw.h"
+ TRACE_EVENT(mnoc_pmu_polling,
+-	TP_PROTO(u32 c[NR_MNOC_PMU_CNTR]),
++	TP_PROTO(u32 *c),
+ 	TP_ARGS(c),
+ 	TP_STRUCT__entry(
+ 		__array(u32, c, NR_MNOC_PMU_CNTR)
+diff --git a/drivers/misc/mediatek/audio_ipi/mt6885/audio_ipi_platform.c b/drivers/misc/mediatek/audio_ipi/mt6885/audio_ipi_platform.c
+index 962ec26e0..7dd6f9291 100644
+--- a/drivers/misc/mediatek/audio_ipi/mt6885/audio_ipi_platform.c
++++ b/drivers/misc/mediatek/audio_ipi/mt6885/audio_ipi_platform.c
+@@ -118,6 +118,9 @@ uint32_t audio_get_dsp_id(const uint8_t task)
+ 	case TASK_SCENE_CALL_FINAL:
+ 	case TASK_SCENE_MUSIC:
+ 	case TASK_SCENE_FAST:
++	case TASK_SCENE_FM_ADSP:
++	case TASK_SCENE_PHONE_CALL_SUB:
++	case TASK_SCENE_BLECALLDL:
+ 		dsp_id = AUDIO_OPENDSP_USE_HIFI3_A;
+ 		break;
+ 	case TASK_SCENE_PHONE_CALL:
+@@ -128,6 +131,7 @@ uint32_t audio_get_dsp_id(const uint8_t task)
+ 	case TASK_SCENE_AUDIO_CONTROLLER_HIFI3_B:
+ 	case TASK_SCENE_KTV:
+ 	case TASK_SCENE_CAPTURE_RAW:
++	case TASK_SCENE_BLECALLUL:
+ 		dsp_id = AUDIO_OPENDSP_USE_HIFI3_B;
+ 		break;
+ 	default:
+diff --git a/drivers/misc/mediatek/cameraisp/mt6885/dpe/isp_60/camera_dpe.h b/drivers/misc/mediatek/cameraisp/mt6885/dpe/isp_60/camera_dpe.h
+index f8e4f7f59..fdd42c9f7 100644
+--- a/drivers/misc/mediatek/cameraisp/mt6885/dpe/isp_60/camera_dpe.h
++++ b/drivers/misc/mediatek/cameraisp/mt6885/dpe/isp_60/camera_dpe.h
+@@ -471,6 +471,12 @@ struct DPE_Config {
+ 	unsigned int Dpe_is16BitMode;
+ 	struct DVS_Settings	Dpe_DVSSettings;
+ 	struct DVP_Settings	Dpe_DVPSettings;
++	/*
++	 * A12 ABI padding: keep sizeof(struct DPE_Config) == 0x264 (612),
++	 * matching stock V14.0.5.0 boot.img (0x264 stride) and
++	 * libmtkcam.featurepipe.depthmap.so.
++	 */
++	unsigned int reserved_abi_0x150[45];
+ 	unsigned int Dpe_InBuf_SrcImg_Y_L;
+ 	unsigned int Dpe_InBuf_SrcImg_Y_R;
+ 	unsigned int Dpe_InBuf_SrcImg_Y;
+diff --git a/drivers/misc/mediatek/cameraisp/mt6885/fdvt/5.1/camera_fdvt.c b/drivers/misc/mediatek/cameraisp/mt6885/fdvt/5.1/camera_fdvt.c
+index a261bd807..43cff0188 100644
+--- a/drivers/misc/mediatek/cameraisp/mt6885/fdvt/5.1/camera_fdvt.c
++++ b/drivers/misc/mediatek/cameraisp/mt6885/fdvt/5.1/camera_fdvt.c
+@@ -1470,7 +1470,18 @@ static signed int config_fdvt_hw(struct fdvt_config *basic_config)
+ 	if (basic_config->FD_MODE == 0) {
+ 		cmdq_pkt_write(pkt, NULL, FDVT_ENABLE_HW, 0x00000111,
+ 			       CMDQ_REG_MASK);
+-		cmdq_pkt_write(pkt, NULL, FDVT_LOOP_HW, 0x00006002,
++		/*
++		 * Stock V14.0.5.0 config_fdvt_hw (0xabcd18..0xabcd58) computes
++		 * FDVT_LOOP_HW dynamically from cfg[0xe]/cfg[0xf] (offsets
++		 * 0x38/0x3c = FDVT_METADATA_TO_GCE.ImgSrcY/ImgSrcUV_Handler):
++		 *   stage 1: (cfg[0xf] - 1) | (cfg[0xe] << 8)
++		 *   stage 2: cfg[0xf] << 8
++		 */
++		cmdq_pkt_write(pkt, NULL, FDVT_LOOP_HW,
++			       ((basic_config->FDVT_METADATA_TO_GCE
++				 .ImgSrcUV_Handler - 1) |
++				(basic_config->FDVT_METADATA_TO_GCE
++				 .ImgSrcY_Handler << 8)),
+ 			       CMDQ_REG_MASK);
+ 		cmdq_pkt_write(pkt, NULL, FDVT_INT_EN_HW, 0x0, CMDQ_REG_MASK);
+ 		cmdq_pkt_write(pkt, NULL, FDVT_RS_CON_BASE_ADR_HW,
+@@ -1491,7 +1502,9 @@ static signed int config_fdvt_hw(struct fdvt_config *basic_config)
+ 
+ 		cmdq_pkt_write(pkt, NULL, FDVT_ENABLE_HW, 0x00000100,
+ 			       CMDQ_REG_MASK);
+-		cmdq_pkt_write(pkt, NULL, FDVT_LOOP_HW, 0x00000300,
++		cmdq_pkt_write(pkt, NULL, FDVT_LOOP_HW,
++			       (basic_config->FDVT_METADATA_TO_GCE
++				.ImgSrcUV_Handler << 8),
+ 			       CMDQ_REG_MASK);
+ 
+ 		cmdq_pkt_write(pkt, NULL, FDVT_INT_EN_HW, 0x1, CMDQ_REG_MASK);
+diff --git a/drivers/misc/mediatek/cameraisp/mt6885/fdvt/5.1/inc/camera_fdvt.h b/drivers/misc/mediatek/cameraisp/mt6885/fdvt/5.1/inc/camera_fdvt.h
+index 8ace78a03..1c4394f0e 100644
+--- a/drivers/misc/mediatek/cameraisp/mt6885/fdvt/5.1/inc/camera_fdvt.h
++++ b/drivers/misc/mediatek/cameraisp/mt6885/fdvt/5.1/inc/camera_fdvt.h
+@@ -179,6 +179,13 @@ struct fdvt_config {
+ 	unsigned int FDVT_FD_CON_BUFSIZE;
+ 	unsigned int FDVT_FD_POSE_CON_BUFSIZE;
+ 	FDVT_MetaDataToGCE FDVT_METADATA_TO_GCE;
++	/*
++	 * A12 ABI padding: keep sizeof(struct fdvt_config) == 0x140 (320).
++	 * Verified in stock V14.0.5.0 boot.img FDVT_compat_ioctl (0xaba948):
++	 * ENQUE/DEQUE ioctls encode 0xC1404E07 / 0xC1404E08 / 0xC1404E0B
++	 * (size=0x140 vs A11's 0xD8).
++	 */
++	unsigned int reserved_abi[26];
+ };
+ #define FDVT_Config struct fdvt_config
+ 
+diff --git a/drivers/misc/mediatek/cameraisp/mt6885/rsc/isp_6s/camera_rsc.h b/drivers/misc/mediatek/cameraisp/mt6885/rsc/isp_6s/camera_rsc.h
+index 7e3444e9e..0ec3880f6 100644
+--- a/drivers/misc/mediatek/cameraisp/mt6885/rsc/isp_6s/camera_rsc.h
++++ b/drivers/misc/mediatek/cameraisp/mt6885/rsc/isp_6s/camera_rsc.h
+@@ -103,21 +103,39 @@ struct RSC_CLEAR_IRQ_STRUCT {
+ 
+ 
+ 
++/*
++ * A12 ABI layout: keep sizeof(struct RSC_Config) == 0xA8 (168), matching
++ * stock V14.0.5.0 boot.img (0xC0A87207 / 0xC0A87208) and libmtkcam_rsc.so.
++ */
+ struct RSC_Config {
+-	unsigned int RSC_CTRL;
+-	unsigned int RSC_SIZE;
+-	unsigned int RSC_IMGI_C_BASE_ADDR;
+-	unsigned int RSC_IMGI_C_STRIDE;
+-	unsigned int RSC_IMGI_P_BASE_ADDR;
+-	unsigned int RSC_IMGI_P_STRIDE;
+-	unsigned int RSC_MVI_BASE_ADDR;
+-	unsigned int RSC_MVI_STRIDE;
+-	unsigned int RSC_APLI_C_BASE_ADDR;
+-	unsigned int RSC_APLI_P_BASE_ADDR;
+-	unsigned int RSC_MVO_BASE_ADDR;
+-	unsigned int RSC_MVO_STRIDE;
+-	unsigned int RSC_BVO_BASE_ADDR;
+-	unsigned int RSC_BVO_STRIDE;
++	unsigned int RSC_CTRL;			/* 0x00 */
++	unsigned int RSC_SIZE;			/* 0x04 */
++	unsigned int RSC_IMGI_C_BASE_ADDR;	/* 0x08 */
++	unsigned int RSC_IMGI_C_RSV0;		/* 0x0C */
++	unsigned int RSC_IMGI_C_RSV1;		/* 0x10 */
++	unsigned int RSC_IMGI_C_STRIDE;		/* 0x14 */
++	unsigned int RSC_IMGI_P_BASE_ADDR;	/* 0x18 */
++	unsigned int RSC_IMGI_P_RSV0;		/* 0x1C */
++	unsigned int RSC_IMGI_P_RSV1;		/* 0x20 */
++	unsigned int RSC_IMGI_P_STRIDE;		/* 0x24 */
++	unsigned int RSC_MVI_BASE_ADDR;		/* 0x28 */
++	unsigned int RSC_MVI_RSV0;		/* 0x2C */
++	unsigned int RSC_MVI_RSV1;		/* 0x30 */
++	unsigned int RSC_MVI_STRIDE;		/* 0x34 */
++	unsigned int RSC_APLI_C_BASE_ADDR;	/* 0x38 */
++	unsigned int RSC_APLI_C_RSV0;		/* 0x3C */
++	unsigned int RSC_APLI_C_RSV1;		/* 0x40 */
++	unsigned int RSC_APLI_P_BASE_ADDR;	/* 0x44 */
++	unsigned int RSC_APLI_P_RSV0;		/* 0x48 */
++	unsigned int RSC_APLI_P_RSV1;		/* 0x4C */
++	unsigned int RSC_MVO_BASE_ADDR;		/* 0x50 */
++	unsigned int RSC_MVO_RSV0;		/* 0x54 */
++	unsigned int RSC_MVO_RSV1;		/* 0x58 */
++	unsigned int RSC_MVO_STRIDE;		/* 0x5C */
++	unsigned int RSC_BVO_BASE_ADDR;		/* 0x60 */
++	unsigned int RSC_BVO_RSV0;		/* 0x64 */
++	unsigned int RSC_BVO_RSV1;		/* 0x68 */
++	unsigned int RSC_BVO_STRIDE;		/* 0x6C */
+ #define RSC_TUNABLE
+ #ifdef RSC_TUNABLE
+ 	unsigned int RSC_MV_OFFSET;
+diff --git a/drivers/misc/mediatek/cameraisp/mt6885/src/mt6885/camera_isp.c b/drivers/misc/mediatek/cameraisp/mt6885/src/mt6885/camera_isp.c
+index c803475fd..b8473c21e 100644
+--- a/drivers/misc/mediatek/cameraisp/mt6885/src/mt6885/camera_isp.c
++++ b/drivers/misc/mediatek/cameraisp/mt6885/src/mt6885/camera_isp.c
+@@ -5008,6 +5008,7 @@ static long ISP_ioctl(struct file *pFile, unsigned int Cmd, unsigned long Param)
+ 		}
+ 	} break;
+ #ifdef ENABLE_KEEP_ION_HANDLE
++	case ISP_ION_IMPORT_A12: /* A12 firmware compat: fall through */
+ 	case ISP_ION_IMPORT:
+ 		if (copy_from_user(&IonNode, (void *)Param,
+ 				   sizeof(struct ISP_DEV_ION_NODE_STRUCT)) ==
+@@ -5135,6 +5136,7 @@ static long ISP_ioctl(struct file *pFile, unsigned int Cmd, unsigned long Param)
+ 			Ret = -EFAULT;
+ 		}
+ 		break;
++	case ISP_ION_FREE_A12: /* A12 firmware compat: fall through */
+ 	case ISP_ION_FREE:
+ 		if (copy_from_user(&IonNode, (void *)Param,
+ 				   sizeof(struct ISP_DEV_ION_NODE_STRUCT)) ==
+@@ -5543,7 +5545,8 @@ static long ISP_ioctl(struct file *pFile, unsigned int Cmd, unsigned long Param)
+ 			Ret = -EFAULT;
+ 		}
+ 		break;
+-	case ISP_SET_VIR_CQCNT: {
++	case ISP_SET_VIR_CQCNT:
++	case ISP_SET_VIR_CQCNT_A12: /* A12 firmware compat: same handler */ {
+ 		unsigned int _cq_cnt[2] = {0};
+ 
+ 		if (copy_from_user(&_cq_cnt, (void *)Param,
+@@ -5876,7 +5879,9 @@ static long ISP_ioctl_compat(struct file *filp, unsigned int cmd,
+ 	case ISP_FLUSH_IRQ_REQUEST:
+ 	case ISP_GET_VSYNC_CNT:
+ 	case ISP_RESET_VSYNC_CNT:
++	case ISP_ION_IMPORT_A12: /* A12 firmware compat */
+ 	case ISP_ION_IMPORT:
++	case ISP_ION_FREE_A12: /* A12 firmware compat */
+ 	case ISP_ION_FREE:
+ 	case ISP_ION_FREE_BY_HWMODULE:
+ 	case ISP_CQ_SW_PATCH:
+@@ -5897,6 +5902,7 @@ static long ISP_ioctl_compat(struct file *filp, unsigned int cmd,
+ 	case ISP_NOTE_CQTHR0_BASE:
+ 	case ISP_GET_CUR_HWP1DONE:
+ 	case ISP_SET_VIR_CQCNT:
++	case ISP_SET_VIR_CQCNT_A12: /* A12 firmware compat */
+ 		return filp->f_op->unlocked_ioctl(filp, cmd, arg);
+ 	default:
+ 		return -ENOIOCTLCMD;
+diff --git a/drivers/misc/mediatek/cameraisp/mt6885/src/mt6885/inc/camera_isp.h b/drivers/misc/mediatek/cameraisp/mt6885/src/mt6885/inc/camera_isp.h
+index 27c4dfaa7..be3ffa74b 100644
+--- a/drivers/misc/mediatek/cameraisp/mt6885/src/mt6885/inc/camera_isp.h
++++ b/drivers/misc/mediatek/cameraisp/mt6885/src/mt6885/inc/camera_isp.h
+@@ -815,6 +815,21 @@ enum ISP_HALT_DMA_ENUM {
+ #define ISP_ION_IMPORT                           \
+ 	_IOW(ISP_MAGIC, ISP_CMD_ION_IMPORT, struct ISP_DEV_ION_NODE_STRUCT)
+ 
++/* A12 firmware's camerahalserver (V14.0.5.0 libcamdrv_isp.so) uses a 104-byte
++ * struct for ION_IMPORT/FREE ioctls (0x40686B1B / 0x40686B1C, verified in
++ * stock V14.0.5.0 boot.img ISP_ioctl @ 0xa74fa0/0xa74fb4). The first 12 bytes
++ * (devNode, dmaPort, memID) are identical, so accept the A12 ioctl numbers and
++ * copy the fields this driver uses. */
++#define ISP_ION_IMPORT_A12 0x40686B1B
++#define ISP_ION_FREE_A12   0x40686B1C
++
++/* A12 firmware's camerahalserver renumbers SET_VIR_CQCNT from A11 cmd 45
++ * (0xC0086B2D) to cmd 49 (0xC0086B31). Verified in stock V14.0.5.0 boot.img
++ * ISP_ioctl jump table (0xa74c28..0xa74c50, idx=40 -> 0xa75e58): copies 8B
++ * {index, value}, checks index <= 2, writes g_virtual_cq_cnt[index] = value.
++ * Without this, VIR cqcnt stays 0 -> "Lost p1 done" -> zero preview frames. */
++#define ISP_SET_VIR_CQCNT_A12 0xC0086B31
++
+ #define ISP_ION_FREE                             \
+ 	_IOW(ISP_MAGIC, ISP_CMD_ION_FREE, struct ISP_DEV_ION_NODE_STRUCT)
+ 
+diff --git a/drivers/misc/mediatek/ccu/src/Makefile b/drivers/misc/mediatek/ccu/src/Makefile
+index bb11f74ca..84de10a50 100644
+--- a/drivers/misc/mediatek/ccu/src/Makefile
++++ b/drivers/misc/mediatek/ccu/src/Makefile
+@@ -31,7 +31,7 @@ else ifneq (,$(filter $(platform),mt6765 mt6768)) #copy 1.2 from 1.1 for sensor
+     obj-y += 1.2/
+ else ifneq (,$(filter $(platform),mt6771 mt6775 mt6785))
+     obj-y += 2.0/
+-else ifneq (,$(filter $(platform),mt6779 mt6885 mt6893))
++else ifneq (,$(filter $(platform),mt6779 mt6893))
+     obj-y += 2.1/
+     $(warning CCU_MAKE_FILE_CALLED_2_1)
+ endif
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/Makefile b/drivers/misc/mediatek/ccu/src/mt6885/Makefile
+index e84e07c71..1f1631eed 100644
+--- a/drivers/misc/mediatek/ccu/src/mt6885/Makefile
++++ b/drivers/misc/mediatek/ccu/src/mt6885/Makefile
+@@ -25,7 +25,6 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/
+ ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include
+ ccflags-y += -I$(srctree)/drivers/misc/mediatek/mmp/
+ ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat
+-ccflags-y += -I$(srctree)/drivers/misc/mediatek/ccu/src/2.1
+ ccflags-y += -I$(srctree)/drivers/misc/mediatek/ccu/inc/
+ ccflags-y += -I$(srctree)/drivers/misc/mediatek/ccu/src/$(MTK_PLATFORM)/ccu_ext_interface/
+ ccflags-y += -I$(srctree)/drivers/misc/mediatek/smi/
+@@ -34,5 +33,5 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/mmdvfs/
+ ccflags-y += -I$(srctree)/include/dt-bindings/memory/
+ 
+ #obj-$(CONFIG_MTK_VPU) += ccu_hw.o
+-obj-y += ccu_hw.o ccu_reg.o ccu_kd_mailbox.o ccu_i2c_hw.o ccu_sw_ver.o ccu_imgsensor.o ccu_mva.o ccu_qos.o
++obj-y += ccu_hw.o ccu_reg.o ccu_kd_mailbox.o ccu_i2c_hw.o ccu_sw_ver.o ccu_imgsensor.o ccu_mva.o ccu_qos.o ccu_drv.o ccu_n3d_a.o ccu_i2c.o ccu_ipc.o
+ 
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_cmn.h b/drivers/misc/mediatek/ccu/src/mt6885/ccu_cmn.h
+new file mode 100644
+index 000000000..4d19b2c40
+--- /dev/null
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_cmn.h
+@@ -0,0 +1,312 @@
++/*
++ * Copyright (C) 2016 MediaTek Inc.
++ * Copyright (C) 2021 XiaoMi, Inc.
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ */
++
++#ifndef __CCU_CMN_H__
++#define __CCU_CMN_H__
++
++#include <linux/wait.h>
++#include <linux/seq_file.h>
++#include <linux/interrupt.h>
++#include "ccu_drv.h"
++
++//#define CCU_LDVT
++#define CCU_I2C_DMA_BUF_SIZE (4*PAGE_SIZE)
++
++/* Common Structure */
++enum ccu_req_type_e {
++	CCU_IRQ_TYPE_XXX,
++	CCU_IRQ_NUM_TYPES
++};
++
++struct ccu_device_s {
++	struct proc_dir_entry *proc_dir;
++	struct device *dev;
++	struct dentry *debug_root;
++	unsigned long ccu_base;
++	unsigned long camsys_base;
++	unsigned long bin_base;
++	unsigned long dmem_base;
++	unsigned long pmem_base;	/* 官核 @0x38: IMEM, da_to_va 使用 */
++	unsigned long ddrmem_base;	/* 官核 @0x40 */
++	unsigned int irq_num;		/* 官核 @0x48 */
++	struct mutex user_mutex;	/* 官核 @0x50 (ioctl 互斥) */
++	struct mutex clk_mutex;
++	struct mutex ion_client_mutex;
++	/* list of vlist_type(ccu_user_t) */
++	struct list_head user_list;
++	/* notify enque thread */
++	wait_queue_head_t cmd_wait;
++	/* A11 保留项(官核无)：置于末尾, 以免破坏以上官核偏移 */
++	struct mutex user_list_mutex;	/* user_list 保护, 避免与 user_mutex 重入 */
++	unsigned long n3d_a_base;
++	u8 *i2c_dma_vaddr;
++	dma_addr_t i2c_dma_paddr;
++	uint32_t i2c_dma_mva;
++};
++
++struct ccu_user_s {
++	pid_t open_pid;
++	pid_t open_tgid;
++	uint32_t id;
++	/* to enque/deque must have mutex protection */
++	struct mutex data_mutex;
++
++	bool running;
++	bool flush;
++	/* list of vlist_type(ccu_cmd_st) */
++	struct list_head enque_ccu_cmd_list;
++	struct list_head deque_ccu_cmd_list;
++	wait_queue_head_t deque_wait;
++};
++
++/*type must be struct*/
++/*#define DECLARE_VLIST(type) \*/
++/*typedef struct { \*/
++		/*type node; \*/
++		/*struct list_head link; \*/
++/*} type ## _list*/
++
++/*
++ * vlist_node_of - get the pointer to the node which has specific vlist
++ * @ptr:        the pointer to struct list_head
++ * @type:        the type of list node
++ */
++#define vlist_node_of(ptr, type) ({ \
++		const struct list_head *__mptr = (ptr); \
++		(type *)((char *)__mptr - offsetof(type ## _list, link)); })
++
++/*
++ * vlist_link - get the pointer to struct list_head
++ * @ptr:        the pointer to struct vlist
++ * @type:        the type of list node
++ */
++#define vlist_link(ptr, type) (&((type ## _list *)ptr)->link)
++
++/*
++ * vlist_type - get the type of struct vlist
++ * @type:        the type of list node
++ */
++#define vlist_type(type) type ## _list
++
++/*
++ * vlist_node - get the pointer to the node of vlist
++ * @ptr:        the pointer to struct vlist
++ * @type:        the type of list node
++ */
++#define vlist_node(ptr, type)  ((type *) ptr)
++
++
++/*typedef struct work_struct work_struct_t;*/
++
++/*DECLARE_VLIST(work_struct_t);*/
++/*DECLARE_VLIST(struct ccu_user_s);*/
++struct ccu_user_s_list {
++	struct ccu_user_s node;
++	struct list_head link;
++};
++
++/*DECLARE_VLIST(struct ccu_cmd_s);*/
++struct ccu_cmd_s_list {
++	struct ccu_cmd_s node;
++	struct list_head link;
++};
++
++/* ================= define in ccu_hw.c  =================== */
++
++/**
++ * ccu_init_hw - init the procedure related to hw,
++ * include irq register and enque thread
++ * @device:     the pointer of ccu_device.
++ */
++int ccu_init_hw(struct ccu_device_s *device);
++
++/**
++ * ccu_uninit_hw - close resources related to hw module
++ */
++int ccu_uninit_hw(struct ccu_device_s *device);
++
++/**
++ * ccu_mmap_hw - mmap kernel memory to user
++ */
++int ccu_mmap_hw(struct file *filp, struct vm_area_struct *vma);
++
++/**
++ * ccu_send_command - send command, and it will block until done.
++ * @cmd:        the pointer to command
++ */
++int ccu_send_command(struct ccu_cmd_s *pCmd);
++
++/**
++ * ccu_power - config ccu power.
++ * @s:          the pointer to power relative settings.
++ */
++int ccu_power(struct ccu_power_s *power);
++
++/**
++ * ccu_force_powerdown - force CCU to stop & shutdown
++ */
++int ccu_force_powerdown(void);
++
++/**
++ * ccu_run - start running ccu .
++ */
++int ccu_run(struct ccu_run_s *info);
++
++/**
++ * ccu_irq - interrupt wait.
++ * @s:          wait mode.
++ */
++int ccu_waitirq(struct CCU_WAIT_IRQ_STRUCT *WaitIrq);
++int ccu_AFwaitirq(struct CCU_WAIT_IRQ_STRUCT *WaitIrq, int sensoridx);
++
++/**
++ * ccu_irq - interrupt wait.
++ * @s:          wait mode.
++ */
++int ccu_flushLog(int argc, int *argv);
++
++/* 官核: ccu_load_bin/da_to_va/print_reg/print_sram_log */
++struct firmware;
++int ccu_load_bin(struct ccu_device_s *device, enum CCU_BIN_TYPE type);
++int ccu_sanity_check(const struct firmware *fw);
++int ccu_load_segments(const struct firmware *fw, enum CCU_BIN_TYPE type);
++int ccu_sw_hw_reset(void);
++void *ccu_da_to_va(u64 da, int len);
++void ccu_print_reg(uint32_t *Reg);
++void ccu_print_sram_log(char *sram_log);
++void ccu_ipc_init(unsigned int *ccuDmBase, unsigned int *ccuCtrlBase);
++
++
++
++int ccu_memcpy(void *dest, void *src, int length);
++
++int ccu_memclr(void *dest, int length);
++
++int ccu_read_info_reg(int regNo);
++void ccu_write_info_reg(int regNo, int val);
++int ccu_read_struct_size(uint32_t *structSizes, uint32_t structCnt);
++int ccu_config_m4u_port(void);
++
++int ccu_query_power_status(void);
++
++
++/* ================ define in ccu_drv.c  ================ */
++
++/**
++ * ccu_create_user - create ccu user, and add to user list
++ * @ruser:      return the created user.
++ */
++int ccu_create_user(struct ccu_user_s **ruser);
++
++/**
++ * ccu_delete_user - delete ccu user, and remove it from user list
++ * @user:       the pointer to user.
++ */
++int ccu_delete_user(struct ccu_user_s *user);
++
++int ccu_lock_user_mutex(void);
++
++int ccu_unlock_user_mutex(void);
++
++int ccu_lock_ion_client_mutex(void);
++
++int ccu_unlock_ion_client_mutex(void);
++
++/**
++ * ccu_push_command_to_queue - add a command to user's queue
++ * @user:       the pointer to user.
++ * @cmd:        the command to be added to user's queue.
++ */
++int ccu_push_command_to_queue(struct ccu_user_s *user,
++	struct ccu_cmd_s *cmd);
++
++
++/**
++ * ccu_pop_command_from_queue - remove a command from user's queue
++ * @user:       the pointer to user.
++ * @rcmd:      return the command to be removed.
++ */
++int ccu_pop_command_from_queue(struct ccu_user_s *user,
++	struct ccu_cmd_s **rcmd);
++
++
++/**
++ * ccu_flush_commands_from_queue - flush all commands of user's queue
++ * @user:       the pointer to user.
++ *
++ * It's a blocking call, and waits for the processing command done.
++ * And push all remaining enque to the deque.
++ */
++int ccu_flush_commands_from_queue(struct ccu_user_s *user);
++
++/**
++ * ccu_clock_enable - Set CCU clock on
++ */
++int ccu_clock_enable(void);
++
++/**
++ * ccu_clock_disable - Set CCU clock off
++ */
++void ccu_clock_disable(void);
++
++/* LOG & AEE */
++#define CCU_TAG "[ccu]"
++
++#define LOG_DBG_MUST(format, args...) \
++	pr_debug(CCU_TAG "[%s] " format, __func__, ##args)
++#define LOG_INF_MUST(format, args...) \
++	pr_info(CCU_TAG "[%s] " format, __func__, ##args)
++#ifdef CCU_LDVT
++#define LOG_DBG(format, args...) \
++	pr_info(CCU_TAG "[%s] " format, __func__, ##args)
++#else
++#define LOG_DBG(format, args...)
++#endif
++#ifdef CCU_LDVT
++#define LOG_INF(format, args...) \
++	pr_info(CCU_TAG "[%s] " format, __func__, ##args)
++#else
++#define LOG_INF(format, args...)
++#endif
++#define LOG_WARN(format, args...) \
++	pr##_##warn(CCU_TAG "[%s] " format, __func__, ##args)
++#define LOG_ERR(format, args...) \
++	pr##_##err(CCU_TAG "[%s] " format, __func__, ##args)
++#define LOG_DERR(device, format, args...) \
++	dev##_##err(device, CCU_TAG "[%s] " format, __func__, ##args)
++
++#define ccu_print_seq(seq_file, fmt, args...) \
++	do {\
++		if (seq_file)\
++			seq_printf(seq_file, fmt, ##args);\
++		else\
++			pr_debug(fmt, ##args);\
++	} while (0)
++
++#define ccu_error(format, args...) \
++	do {\
++		LOG_ERR(CCU_TAG " error:"format, ##args);  \
++		aee_kernel_exception("CCU", "[CCU] error:"format, ##args);  \
++	} while (0)
++
++#define ccu_aee(format, args...) \
++	do {\
++		char ccu_name[100];\
++		snprintf(ccu_name, 100, CCU_TAG format, ##args); \
++		aee_kernel_warning_api(__FILE__, __LINE__, \
++		DB_OPT_MMPROFILE_BUFFER | DB_OPT_DUMP_DISPLAY, \
++		ccu_name, CCU_TAG "error" format, ##args); \
++		LOG_ERR(CCU_TAG " error:" format, ##args);  \
++	} while (0)
++#endif
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_drv.c b/drivers/misc/mediatek/ccu/src/mt6885/ccu_drv.c
+new file mode 100644
+index 000000000..4454d7e88
+--- /dev/null
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_drv.c
+@@ -0,0 +1,1859 @@
++/*
++ * Copyright (C) 2016 MediaTek Inc.
++ * Copyright (C) 2021 XiaoMi, Inc.
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ */
++
++#include <linux/types.h>
++#include <linux/device.h>
++#include <linux/cdev.h>
++#include <linux/platform_device.h>
++#include <linux/interrupt.h>
++#include <linux/proc_fs.h>
++
++#include <linux/slab.h>
++#include <linux/spinlock.h>
++
++#include <linux/delay.h>
++#include <linux/uaccess.h>
++#include <linux/atomic.h>
++#include <linux/sched.h>
++#include <linux/mm.h>
++
++#include <linux/module.h>
++#include <linux/kernel.h>
++#include <linux/init.h>
++
++#include <mt-plat/sync_write.h>
++
++#include <linux/of_platform.h>
++#include <linux/of_irq.h>
++#include <linux/of_address.h>
++
++#include <linux/module.h>
++#include <linux/kernel.h>
++#include <linux/init.h>
++#include <linux/io.h>
++#include <linux/i2c.h>
++#include "i2c-mtk.h"
++
++#include "mtk_ion.h"
++#include "ion_drv.h"
++#include <linux/iommu.h>
++
++
++#ifdef CONFIG_MTK_IOMMU_V2
++#include "mtk_iommu.h"
++#include <dt-bindings/memory/mt6885-larb-port.h>
++#else
++#include "m4u.h"
++#endif
++
++
++#include <linux/clk.h>
++
++#include "ccu_drv.h"
++#include "ccu_cmn.h"
++#include "ccu_reg.h"
++#include "ccu_platform_def.h"
++#include "ccu_n3d_a.h"
++#include "ccu_i2c.h"
++#include "ccu_i2c_hw.h"
++#include "ccu_imgsensor.h"
++#include "kd_camera_feature.h"/*for IMGSENSOR_SENSOR_IDX*/
++#include "ccu_mva.h"
++#include "ccu_qos.h"
++#include "ccu_ipc.h"
++
++//for mmdvfs
++#include <linux/pm_qos.h>
++#ifdef CONFIG_MTK_QOS_SUPPORT_ENABLE
++#include <mmdvfs_pmqos.h>
++#endif
++/***************************************************************************
++ *
++ **************************************************************************/
++
++#define CCU_DEV_NAME            "ccu"
++
++#define CCU_CLK_PWR_NUM 4
++/* [0]: CCU_CLK_TOP_MUX, [1]: MDP_PWR, [2]: CAM_PWR, [3]: CCU_CLK_CAM_CCU */
++struct clk *ccu_clk_pwr_ctrl[CCU_CLK_PWR_NUM];
++
++struct ccu_device_s *g_ccu_device;
++static struct ccu_power_s power;
++static uint32_t ccu_hw_base;
++
++static wait_queue_head_t wait_queue_deque;
++static wait_queue_head_t wait_queue_enque;
++
++static struct ion_handle
++	*import_buffer_handle[CCU_IMPORT_BUF_NUM];
++
++#ifdef CONFIG_PM_WAKELOCKS
++struct wakeup_source ccu_wake_lock;
++#else
++struct wake_lock ccu_wake_lock;
++#endif
++/*static int g_bWaitLock;*/
++
++static irqreturn_t ccu_isr_callback_xxx(int rrq,
++					void *device_id);
++
++typedef irqreturn_t(*ccu_isr_fp_t) (int, void *);
++
++struct ccu_isr_callback_t {
++	ccu_isr_fp_t irq_fp;
++	unsigned int int_number;
++	char device_name[16];
++};
++
++/* int number is got from kernel api */
++const struct ccu_isr_callback_t
++	ccu_isr_callbacks[CCU_IRQ_NUM_TYPES] = {
++	/* The last used be mapping to device node.*/
++	/* Must be the same name with that in device node. */
++	{ccu_isr_callback_xxx, 0, "ccu2"}
++};
++
++static irqreturn_t ccu_isr_callback_xxx(int irq, void *device_id)
++{
++	LOG_DBG("%s:0x%x\n", __func__, irq);
++	return IRQ_HANDLED;
++}
++#ifdef CONFIG_MTK_QOS_SUPPORT_ENABLE
++static struct pm_qos_request _ccu_qos_request;
++static u64 _g_freq_steps[MAX_FREQ_STEP];
++static u32 _step_size;
++#endif
++static int ccu_probe(struct platform_device *dev);
++
++static int ccu_remove(struct platform_device *dev);
++
++static int ccu_suspend(struct platform_device *dev,
++		       pm_message_t mesg);
++
++static int ccu_resume(struct platform_device *dev);
++static int32_t _clk_count;
++/*-------------------------------------------------------------------------*/
++/* CCU Driver: pm operations                                               */
++/*-------------------------------------------------------------------------*/
++#ifdef CONFIG_PM
++int ccu_pm_suspend(struct device *device)
++{
++	struct platform_device *pdev = to_platform_device(device);
++
++	WARN_ON(pdev == NULL);
++
++	return ccu_suspend(pdev, PMSG_SUSPEND);
++}
++
++int ccu_pm_resume(struct device *device)
++{
++	struct platform_device *pdev = to_platform_device(device);
++
++	WARN_ON(pdev == NULL);
++
++	return ccu_resume(pdev);
++}
++
++/* extern void mt_irq_set_sens(unsigned int irq, unsigned int sens); */
++/* extern void mt_irq_set_polarity(unsigned int irq, unsigned int polarity); */
++int ccu_pm_restore_noirq(struct device *device)
++{
++#ifndef CONFIG_OF
++	mt_irq_set_sens(CAM0_IRQ_BIT_ID, MT_LEVEL_SENSITIVE);
++	mt_irq_set_polarity(CAM0_IRQ_BIT_ID, MT_POLARITY_LOW);
++#endif
++	return 0;
++}
++#else
++#define ccu_pm_suspend NULL
++#define ccu_pm_resume  NULL
++#define ccu_pm_restore_noirq NULL
++#endif
++
++const struct dev_pm_ops ccu_pm_ops = {
++	.suspend = ccu_pm_suspend,
++	.resume = ccu_pm_resume,
++	.freeze = ccu_pm_suspend,
++	.thaw = ccu_pm_resume,
++	.poweroff = ccu_pm_suspend,
++	.restore = ccu_pm_resume,
++	.restore_noirq = ccu_pm_restore_noirq,
++};
++
++
++/*---------------------------------------------------------------------------*/
++/* CCU Driver: Prototype                                                     */
++/*---------------------------------------------------------------------------*/
++
++static const struct of_device_id ccu_of_ids[] = {
++	{.compatible = "mediatek,ccu",},
++	{.compatible = "mediatek,ccu_camsys",},
++	{.compatible = "mediatek,n3d_ctl_a",},
++	{}
++};
++
++static struct platform_driver ccu_driver = {
++	.probe = ccu_probe,
++	.remove = ccu_remove,
++	.suspend = ccu_suspend,
++	.resume = ccu_resume,
++	.driver = {
++		.name = CCU_DEV_NAME,
++		.owner = THIS_MODULE,
++#ifdef CONFIG_OF
++		.of_match_table = ccu_of_ids,
++#endif
++#ifdef CONFIG_PM
++		.pm = &ccu_pm_ops,
++#endif
++	}
++};
++
++
++/*---------------------------------------------------------------------------*/
++/* CCU Driver: file operations                                               */
++/*---------------------------------------------------------------------------*/
++static int ccu_open(struct inode *inode, struct file *flip);
++
++static int ccu_release(struct inode *inode, struct file *flip);
++
++static int ccu_mmap(struct file *flip,
++		    struct vm_area_struct *vma);
++
++static long ccu_ioctl(struct file *flip, unsigned int cmd,
++		      unsigned long arg);
++
++#ifdef CONFIG_COMPAT
++static long ccu_compat_ioctl(struct file *flip, unsigned int cmd,
++			     unsigned long arg);
++#endif
++
++static const struct file_operations ccu_fops = {
++	.owner = THIS_MODULE,
++	.open = ccu_open,
++	.release = ccu_release,
++	.mmap = ccu_mmap,
++	.unlocked_ioctl = ccu_ioctl,
++#ifdef CONFIG_COMPAT
++	/*for 32bit usersapce program doing ioctl, compat_ioctl will be called*/
++	.compat_ioctl = ccu_compat_ioctl
++#endif
++};
++
++/*---------------------------------------------------------------------------*/
++/*                                                                           */
++/*---------------------------------------------------------------------------*/
++static int ccu_num_users;
++/* 官核: 打开该设备的用户计数(全局 0xaf2a810), release 时仅最后一个用户做清理 */
++static int _user_count;
++
++int ccu_create_user(struct ccu_user_s **user)
++{
++	struct ccu_user_s *u;
++
++	u = kmalloc(sizeof(vlist_type(struct ccu_user_s)), GFP_ATOMIC);
++	if (!u)
++		return -1;
++
++	mutex_init(&u->data_mutex);
++	/*mutex_lock(&u->data_mutex);*/
++	u->id = ++ccu_num_users;
++	u->open_pid = current->pid;
++	u->open_tgid = current->tgid;
++	u->running = false;
++	u->flush = false;
++	INIT_LIST_HEAD(&u->enque_ccu_cmd_list);
++	INIT_LIST_HEAD(&u->deque_ccu_cmd_list);
++	init_waitqueue_head(&u->deque_wait);
++	/*mutex_unlock(&u->data_mutex);*/
++
++	/* 官核: open/release 已在外层持设备锁(device+0x50), 这里改用
++	 * user_list 自身的锁保护链表, 避免同一把锁重复加锁 */
++	mutex_lock(&g_ccu_device->user_list_mutex);
++	list_add_tail(vlist_link(u, struct ccu_user_s),
++		&g_ccu_device->user_list);
++	mutex_unlock(&g_ccu_device->user_list_mutex);
++
++	*user = u;
++	return 0;
++}
++
++
++int ccu_push_command_to_queue(struct ccu_user_s *user,
++			      struct ccu_cmd_s *cmd)
++{
++	if (!user) {
++		LOG_ERR("empty user");
++		return -1;
++	}
++
++	LOG_DBG("+:%s\n", __func__);
++
++	mutex_lock(&user->data_mutex);
++	list_add_tail(vlist_link(cmd, struct ccu_cmd_s),
++		&user->enque_ccu_cmd_list);
++	mutex_unlock(&user->data_mutex);
++
++	spin_lock(&g_ccu_device->cmd_wait.lock);
++	wake_up_locked(&g_ccu_device->cmd_wait);
++	spin_unlock(&g_ccu_device->cmd_wait.lock);
++
++	return 0;
++}
++
++int ccu_flush_commands_from_queue(struct ccu_user_s *user)
++{
++
++	struct list_head *head, *temp;
++	struct ccu_cmd_s *cmd;
++
++	mutex_lock(&user->data_mutex);
++
++	if (!user->running && list_empty(&user->enque_ccu_cmd_list)
++	    && list_empty(&user->deque_ccu_cmd_list)) {
++		mutex_unlock(&user->data_mutex);
++		return 0;
++	}
++
++	user->flush = true;
++	mutex_unlock(&user->data_mutex);
++
++	/* the running command will add to the deque before interrupt */
++	wait_event_interruptible(user->deque_wait, !user->running);
++
++	mutex_lock(&user->data_mutex);
++	/* push the remaining enque to the deque */
++	list_for_each_safe(head, temp, &user->enque_ccu_cmd_list) {
++		cmd = vlist_node_of(head, struct ccu_cmd_s);
++		cmd->status = CCU_ENG_STATUS_FLUSH;
++		list_del_init(vlist_link(cmd, struct ccu_cmd_s));
++		list_add_tail(vlist_link(cmd, struct ccu_cmd_s),
++			&user->deque_ccu_cmd_list);
++	}
++
++	user->flush = false;
++	mutex_unlock(&user->data_mutex);
++	return 0;
++}
++
++int ccu_pop_command_from_queue(struct ccu_user_s *user,
++			       struct ccu_cmd_s **rcmd)
++{
++	int ret;
++	struct ccu_cmd_s *cmd;
++
++	/* wait until condition is true */
++	ret = wait_event_interruptible_timeout(user->deque_wait,
++					!list_empty(&user->deque_ccu_cmd_list),
++					msecs_to_jiffies(3 * 1000));
++
++	/* ret == 0, if timeout; ret == -ERESTARTSYS, if signal interrupt */
++	if (ret == 0) {
++		LOG_ERR("timeout: pop a command! ret=%d\n", ret);
++		*rcmd = NULL;
++		return -1;
++	} else if (ret < 0) {
++		LOG_ERR("interrupted by system signal: %d\n", ret);
++
++		if (ret == -ERESTARTSYS)
++			LOG_ERR("interrupted as -ERESTARTSYS\n");
++
++		return ret;
++	}
++	mutex_lock(&user->data_mutex);
++	/* This part should not be happened */
++	if (list_empty(&user->deque_ccu_cmd_list)) {
++		mutex_unlock(&user->data_mutex);
++		LOG_ERR("pop a command from empty queue! ret=%d\n", ret);
++		*rcmd = NULL;
++		return -1;
++	};
++
++	/* get first node from deque list */
++	cmd = vlist_node_of(user->deque_ccu_cmd_list.next,
++			    struct ccu_cmd_s);
++	list_del_init(vlist_link(cmd, struct ccu_cmd_s));
++
++	mutex_unlock(&user->data_mutex);
++
++	*rcmd = cmd;
++	return 0;
++}
++
++
++int ccu_delete_user(struct ccu_user_s *user)
++{
++
++	if (!user) {
++		LOG_ERR("delete empty user!\n");
++		return -1;
++	}
++	/* TODO: notify dropeed command to user?*/
++	/* ccu_dropped_command_notify(user, command);*/
++	ccu_flush_commands_from_queue(user);
++
++	mutex_lock(&g_ccu_device->user_list_mutex);
++	list_del(vlist_link(user, struct ccu_user_s));
++	mutex_unlock(&g_ccu_device->user_list_mutex);
++
++	kfree(user);
++
++	return 0;
++}
++
++int ccu_lock_user_mutex(void)
++{
++	mutex_lock(&g_ccu_device->user_mutex);
++	return 0;
++}
++
++int ccu_unlock_user_mutex(void)
++{
++	mutex_unlock(&g_ccu_device->user_mutex);
++	return 0;
++}
++
++int ccu_lock_ion_client_mutex(void)
++{
++	mutex_lock(&g_ccu_device->ion_client_mutex);
++	return 0;
++}
++
++int ccu_unlock_ion_client_mutex(void)
++{
++	mutex_unlock(&g_ccu_device->ion_client_mutex);
++	return 0;
++}
++
++/*---------------------------------------------------------------------------*/
++/* IOCTL: implementation                                                     */
++/*---------------------------------------------------------------------------*/
++int ccu_set_power(struct ccu_power_s *power)
++{
++	return ccu_power(power);
++}
++
++/*
++ * 官核 ccu_open (0xffffff8008cab2ec):
++ *   mutex_lock(device + 0x50) 保护整个 open
++ *   ccu_create_user -> filp->private_data = user; _user_count++
++ *   _user_count > 1 时清理上一个用户遗留:
++ *     ccu_force_powerdown + 释放 import handles +
++ *     ccu_deallocate_mem(cached=0) + ccu_deallocate_mem(cached=1) +
++ *     ccu_ion_uninit
++ *   _clk_count = 0; ccu_ion_init(); 重置 import_buffer_handle[]
++ */
++static int ccu_open(struct inode *inode, struct file *flip)
++{
++	int ret = 0, i;
++	struct ccu_user_s *user;
++	struct CcuMemHandle handle = {0};
++
++	mutex_lock(&g_ccu_device->user_mutex);
++
++	LOG_INF_MUST("%s pid:%d tid:%d cnt:%d+\n",
++		__func__, current->pid, current->tgid, _user_count);
++
++	ccu_create_user(&user);
++	if (IS_ERR_OR_NULL(user)) {
++		LOG_ERR("fail to create user\n");
++		mutex_unlock(&g_ccu_device->user_mutex);
++		return -ENOMEM;
++	}
++
++	flip->private_data = user;
++	_user_count++;
++
++	if (_user_count > 1) {
++		LOG_INF_MUST("%s clean legacy data flow-\n", __func__);
++		ccu_force_powerdown();
++
++		for (i = 0; i < CCU_IMPORT_BUF_NUM; i++) {
++			if (import_buffer_handle[i] ==
++				(struct ion_handle *)CCU_IMPORT_BUF_UNDEF) {
++				LOG_INF_MUST("freed buffer count: %d\n", i);
++				break;
++			}
++			ccu_ion_free_import_handle(
++				import_buffer_handle[i]);
++		}
++
++		/* 官核: 释放两个 cached 槽位的 ion buffer */
++		handle.meminfo.cached = 0;
++		ccu_deallocate_mem(&handle);
++		handle.meminfo.cached = 1;
++		ccu_deallocate_mem(&handle);
++
++		ccu_ion_uninit();
++	}
++
++	_clk_count = 0;
++	ccu_ion_init();
++
++	for (i = 0; i < CCU_IMPORT_BUF_NUM; i++)
++		import_buffer_handle[i] =
++			(struct ion_handle *)CCU_IMPORT_BUF_UNDEF;
++
++	mutex_unlock(&g_ccu_device->user_mutex);
++
++	return ret;
++}
++
++#ifdef CONFIG_COMPAT
++static long ccu_compat_ioctl(struct file *flip,
++	unsigned int cmd, unsigned long arg)
++{
++	/*<<<<<<<<<< debug 32/64 compat check*/
++	struct compat_ccu_power_s __user *ptr_power32;
++	struct ccu_power_s __user *ptr_power64;
++
++	compat_uptr_t uptr_Addr32;
++	compat_uint_t uint_Data32;
++
++	int err;
++	int i;
++	/*>>>>>>>>>> debug 32/64 compat check*/
++
++	int ret = 0;
++	struct ccu_user_s *user = flip->private_data;
++
++	LOG_DBG("+, cmd: %d\n", cmd);
++
++	switch (cmd) {
++	case CCU_IOCTL_SET_POWER:
++	{
++		LOG_DBG("CCU_IOCTL_SET_POWER+\n");
++
++		/*<<<<<<<<<< debug 32/64 compat check*/
++		LOG_DBG("[IOCTL_DBG] struct ccu_power_s size: %zu\n",
++			sizeof(struct ccu_power_s));
++		LOG_DBG("[IOCTL_DBG] struct ccu_working_buffer_s size: %zu\n",
++			sizeof(struct ccu_working_buffer_s));
++		LOG_DBG("[IOCTL_DBG] arg: %p\n", (void *)arg);
++		LOG_DBG("[IOCTL_DBG] long size: %zu\n", sizeof(long));
++		LOG_DBG("[IOCTL_DBG] long long: %zu\n", sizeof(long long));
++		LOG_DBG("[IOCTL_DBG] char *size: %zu\n", sizeof(char *));
++		LOG_DBG("[IOCTL_DBG] power.workBuf.va_log[0]: %p\n",
++			power.workBuf.va_log[0]);
++
++		ptr_power32 = compat_ptr(arg);
++		ptr_power64 = compat_alloc_user_space(sizeof(*ptr_power64));
++		if (ptr_power64 == NULL)
++			return -EFAULT;
++
++		LOG_DBG("[IOCTL_DBG] (void *)arg: %p\n", (void *)arg);
++		LOG_DBG("[IOCTL_DBG] ptr_power32: %p\n", ptr_power32);
++		LOG_DBG("[IOCTL_DBG] ptr_power64: %p\n", ptr_power64);
++		LOG_DBG("[IOCTL_DBG] *ptr_power32 size: %zu\n",
++			sizeof(*ptr_power32));
++		LOG_DBG("[IOCTL_DBG] *ptr_power64 size: %zu\n",
++			sizeof(*ptr_power64));
++
++		err = 0;
++		err |= get_user(uint_Data32, &(ptr_power32->bON));
++		err |= put_user(uint_Data32, &(ptr_power64->bON));
++
++		for (i = 0; i < MAX_LOG_BUF_NUM; i++) {
++			err |= get_user(uptr_Addr32,
++					(&ptr_power32->workBuf.va_log[i]));
++			err |= put_user(compat_ptr(uptr_Addr32),
++				    (&ptr_power64->workBuf.va_log[i]));
++			err |= get_user(uint_Data32,
++					(&ptr_power32->workBuf.mva_log[i]));
++			err |= copy_to_user(&(ptr_power64->workBuf.mva_log[i]),
++					&uint_Data32, sizeof(uint_Data32));
++		}
++
++		LOG_DBG("[IOCTL_DBG] err: %d\n", err);
++		LOG_DBG("[IOCTL_DBG] ptr_power32->workBuf.va_pool: %x\n",
++			ptr_power32->workBuf.va_pool);
++		LOG_DBG("[IOCTL_DBG] ptr_power64->workBuf.va_pool: %p\n",
++			ptr_power64->workBuf.va_pool);
++		LOG_DBG("[IOCTL_DBG] ptr_power32->workBuf.va_log: %x\n",
++			ptr_power32->workBuf.va_log[0]);
++		LOG_DBG("[IOCTL_DBG] ptr_power64->workBuf.va_log: %p\n",
++			ptr_power64->workBuf.va_log[0]);
++		LOG_DBG("[IOCTL_DBG] ptr_power32->workBuf.mva_log: %x\n",
++			ptr_power32->workBuf.mva_log[0]);
++		LOG_DBG("[IOCTL_DBG] ptr_power64->workBuf.mva_log: %x\n",
++			ptr_power64->workBuf.mva_log[0]);
++
++		ret = flip->f_op->unlocked_ioctl(flip, cmd,
++			(unsigned long)ptr_power64);
++		/*>>>>>>>>>> debug 32/64 compat check*/
++
++		LOG_DBG("CCU_IOCTL_SET_POWER-");
++		break;
++	}
++	default:
++		ret = flip->f_op->unlocked_ioctl(flip, cmd, arg);
++		break;
++	}
++
++	if (ret != 0) {
++		LOG_ERR("fail, cmd(%d), pid(%d),\n",
++			cmd, user->open_pid);
++		LOG_ERR("(process, pid, tgid)=(%s, %d, %d)\n",
++			current->comm, current->pid, current->tgid);
++	}
++
++	return ret;
++}
++#endif
++
++static int __maybe_unused ccu_alloc_command(struct ccu_cmd_s **rcmd)
++{
++	struct ccu_cmd_s *cmd;
++
++	cmd = kzalloc(sizeof(vlist_type(struct ccu_cmd_s)), GFP_KERNEL);
++	if (cmd == NULL) {
++		LOG_ERR("%s(), node=0x%p\n", __func__, cmd);
++		return -ENOMEM;
++	}
++
++	*rcmd = cmd;
++
++	return 0;
++}
++
++
++static int __maybe_unused ccu_free_command(struct ccu_cmd_s *cmd)
++{
++	kfree(cmd);
++	return 0;
++}
++
++int ccu_clock_enable(void)
++{
++	int ret = 0;
++
++	LOG_DBG_MUST("%s, 2 clks, 2 pwr. %d\n", __func__, _clk_count);
++
++	mutex_lock(&g_ccu_device->clk_mutex);
++	_clk_count++;
++#ifdef CONFIG_MTK_QOS_SUPPORT_ENABLE
++	ccu_qos_init();
++#endif
++#ifndef CCU_LDVT
++	ret = clk_prepare_enable(ccu_clk_pwr_ctrl[0]);
++	if (ret)
++		LOG_ERR("CCU_CLK_TOP_MUX enable fail.\n");
++
++	ret = clk_prepare_enable(ccu_clk_pwr_ctrl[1]);
++	if (ret)
++		LOG_ERR("MDP_PWR enable fail.\n");
++
++	ret = clk_prepare_enable(ccu_clk_pwr_ctrl[2]);
++	if (ret)
++		LOG_ERR("CAM_PWR enable fail.\n");
++
++	ret = clk_prepare_enable(ccu_clk_pwr_ctrl[3]);
++	if (ret)
++		LOG_ERR("CCU_CLK_CAM_CCU enable fail.\n");
++#endif
++	mutex_unlock(&g_ccu_device->clk_mutex);
++	return ret;
++}
++
++void ccu_clock_disable(void)
++{
++	LOG_DBG_MUST("%s. %d\n", __func__, _clk_count);
++
++	mutex_lock(&g_ccu_device->clk_mutex);
++#ifndef CCU_LDVT
++	if (_clk_count > 0) {
++		clk_disable_unprepare(ccu_clk_pwr_ctrl[3]);
++		clk_disable_unprepare(ccu_clk_pwr_ctrl[2]);
++		clk_disable_unprepare(ccu_clk_pwr_ctrl[1]);
++		clk_disable_unprepare(ccu_clk_pwr_ctrl[0]);
++		_clk_count--;
++	}
++#endif
++
++#ifdef CONFIG_MTK_QOS_SUPPORT_ENABLE
++	ccu_qos_uninit();
++#endif
++	mutex_unlock(&g_ccu_device->clk_mutex);
++}
++
++static long ccu_ioctl(struct file *flip, unsigned int cmd,
++		      unsigned long arg)
++{
++	int ret = 0;
++	int i = 0;
++	int powert_stat;
++	struct CCU_WAIT_IRQ_STRUCT IrqInfo;
++	struct ccu_user_s *user = flip->private_data;
++
++	LOG_DBG("%s+, cmd:%d\n", __func__, cmd);
++
++	/*
++	 * 官核 ccu_ioctl 入口 (0xffffff8008ca940c):
++	 *   if ((cmd | 1) != _IOW('c', 9)) mutex_lock(g_ccu_device + 0x50);
++	 * g_ccu_device + 0x50 = user_mutex, WAIT_AF_IRQ(8)/WAIT_IRQ(9) 不加锁
++	 */
++	if ((cmd | 1) != CCU_IOCTL_WAIT_IRQ)
++		mutex_lock(&g_ccu_device->user_mutex);
++
++	/*
++	 * 官核电源门豁免位图 0x648000200 = {9 WAIT_IRQ, 27 IMPORT_MEM,
++	 * 30 LOAD_CCU_BIN, 33 ALLOC_MEM, 34 DEALLOC_MEM}，
++	 * 另有 SET_POWER(0) 与 FLUSH_LOG(19) 在 region Z 内联判断。
++	 */
++	if (((cmd & 0x648000200U) == 0) &&
++		(cmd != CCU_IOCTL_SET_POWER) &&
++		(cmd != CCU_IOCTL_FLUSH_LOG)) {
++		powert_stat = ccu_query_power_status();
++		if (powert_stat == 0) {
++			LOG_WARN("ccuk: ioctl without powered on\n");
++			ret = -EFAULT;
++			goto EXIT;
++		}
++	}
++
++	switch (cmd) {
++
++	case CCU_IOCTL_SET_POWER:
++	{
++		LOG_DBG("ccuk: ioctl set powerk+\n");
++		ret = copy_from_user(
++			&power, (void *)arg, sizeof(struct ccu_power_s));
++		if (ret != 0) {
++			LOG_ERR(
++			"[SET_POWER] copy_from_user failed, ret=%d\n", ret);
++			ret = -EFAULT;
++			break;
++		}
++		/* 官核 case 0x40046300: 直接调用 ccu_power(&g_power) */
++		ret = ccu_power(&power);
++		LOG_DBG("ccuk: ioctl set powerk-\n");
++		break;
++	}
++
++	case CCU_IOCTL_SET_RUN:
++	{
++		struct ccu_run_s run_info;
++
++		/* 官核 case 0x4004630b: copy 24 字节后 ccu_run(&run_info) */
++		ret = copy_from_user(&run_info, (void *)arg,
++			sizeof(struct ccu_run_s));
++		if (ret != 0) {
++			LOG_ERR(
++			"[SET_RUN] copy_from_user failed, ret=%d\n", ret);
++			ret = -EFAULT;
++			break;
++		}
++		ret = ccu_run(&run_info);
++		break;
++	}
++
++	case CCU_IOCTL_WAIT_IRQ:
++	{
++		if (copy_from_user(&IrqInfo,
++			(void *)arg, sizeof(struct CCU_WAIT_IRQ_STRUCT)) == 0) {
++			if ((IrqInfo.Type >= CCU_IRQ_TYPE_AMOUNT)
++				|| (IrqInfo.Type < 0)) {
++				ret = -EFAULT;
++				LOG_ERR("invalid type(%d)\n", IrqInfo.Type);
++				goto EXIT;
++			}
++
++			LOG_DBG(
++			"IRQ type(%d), userKey(%d), timeout(%d), sttype(%d), st(%d)\n",
++				IrqInfo.Type,
++				IrqInfo.EventInfo.UserKey,
++				IrqInfo.EventInfo.Timeout,
++				IrqInfo.EventInfo.St_type,
++				IrqInfo.EventInfo.Status);
++
++			ret = ccu_waitirq(&IrqInfo);
++
++			if (copy_to_user(
++				(void *)arg,
++				&IrqInfo,
++				sizeof(struct CCU_WAIT_IRQ_STRUCT)) != 0) {
++				LOG_ERR("copy_to_user failed\n");
++				ret = -EFAULT;
++			}
++		} else {
++			LOG_ERR("copy_from_user failed\n");
++			ret = -EFAULT;
++		}
++
++		break;
++	}
++
++	case CCU_IOCTL_WAIT_AF_IRQ:
++	{
++		if (copy_from_user(
++			&IrqInfo,
++			(void *)arg,
++			sizeof(struct CCU_WAIT_IRQ_STRUCT)) == 0) {
++			if ((IrqInfo.Type >= CCU_IRQ_TYPE_AMOUNT)
++				|| (IrqInfo.Type < 0)) {
++				ret = -EFAULT;
++				LOG_ERR("invalid type(%d)\n", IrqInfo.Type);
++				goto EXIT;
++			}
++
++			LOG_DBG(
++			"AFIRQ type(%d), userKey(%d), timeout(%d), sttype(%d), st(%d)\n",
++				IrqInfo.Type,
++				IrqInfo.EventInfo.UserKey,
++				IrqInfo.EventInfo.Timeout,
++				IrqInfo.EventInfo.St_type,
++				IrqInfo.EventInfo.Status);
++
++			if ((IrqInfo.bDumpReg >=
++					IMGSENSOR_SENSOR_IDX_MIN_NUM) &&
++				(IrqInfo.bDumpReg <
++					IMGSENSOR_SENSOR_IDX_MAX_NUM)) {
++				ret = ccu_AFwaitirq(
++					&IrqInfo, IrqInfo.bDumpReg);
++			} else {
++				LOG_DBG_MUST(
++					"unknown sensorIdx(%d)(CCU_IOCTL_WAIT_AF_IRQ)\n",
++					IrqInfo.bDumpReg);
++				ret = -EFAULT;
++				goto EXIT;
++			}
++
++			if (copy_to_user((void *)arg,
++				&IrqInfo, sizeof(struct CCU_WAIT_IRQ_STRUCT))
++			    != 0) {
++				LOG_ERR("copy_to_user failed\n");
++				ret = -EFAULT;
++			}
++		} else {
++			LOG_ERR("copy_from_user failed\n");
++			ret = -EFAULT;
++		}
++
++		break;
++	}
++	case CCU_IOCTL_FLUSH_LOG:
++	{
++		ccu_flushLog(0, NULL);
++		break;
++	}
++
++	case CCU_IOCTL_UPDATE_QOS_REQUEST:
++	{
++		uint32_t ccu_bw[3];
++
++		ccu_qos_update_req(&ccu_bw[0]);
++
++		ret = copy_to_user((void *)arg, &ccu_bw,
++			sizeof(uint32_t) * 3);
++		break;
++	}
++
++	case CCU_IOCTL_UPDATE_CAM_FREQ_REQUEST:
++	{
++		uint32_t freq_level;
++
++		ret = copy_from_user(&freq_level,
++			(void *)arg, sizeof(uint32_t));
++
++		LOG_DBG_MUST("request freq level: %d\n", freq_level);
++#ifdef CONFIG_MTK_QOS_SUPPORT_ENABLE
++		/*
++		 * 官核 case 0x4004631d:
++		 *   val == 0 -> cancel_delayed_work_sync(&req.work) + pm_qos(0)
++		 *   val < 6 且 val < _step_size -> cancel work + pm_qos(step[val])
++		 */
++		if (freq_level == CCU_REQ_CAM_FREQ_NONE) {
++			cancel_delayed_work_sync(&_ccu_qos_request.work);
++			pm_qos_update_request(&_ccu_qos_request, 0);
++		} else if ((freq_level < MAX_FREQ_STEP) &&
++			(freq_level < _step_size)) {
++			cancel_delayed_work_sync(&_ccu_qos_request.work);
++			pm_qos_update_request(&_ccu_qos_request,
++				_g_freq_steps[freq_level]);
++		}
++
++		//use pm_qos_request to get
++		//current freq setting
++		LOG_DBG_MUST("current freq: %d\n",
++			pm_qos_request(PM_QOS_CAM_FREQ));
++#endif
++		break;
++	}
++
++	case CCU_IOCTL_GET_CURRENT_FPS:
++	{
++		int32_t current_fps_list[IMGSENSOR_SENSOR_IDX_MAX_NUM];
++
++		ccu_get_current_fps(current_fps_list);
++
++		ret = copy_to_user((void *)arg, &current_fps_list,
++			sizeof(int32_t) * IMGSENSOR_SENSOR_IDX_MAX_NUM);
++
++		break;
++	}
++
++	case CCU_IOCTL_GET_SENSOR_NAME:
++	{
++		#define SENSOR_NAME_MAX_LEN 32
++
++		char *sensor_names[5];
++
++		ccu_get_sensor_name(sensor_names);
++
++		if (sensor_names[0] != NULL) {
++			ret = copy_to_user((char *)arg,
++				sensor_names[0], strlen(sensor_names[0])+1);
++			if (ret != 0) {
++				LOG_ERR("copy_to_user 1 failed: %d\n", ret);
++				break;
++			}
++		}
++
++		if (sensor_names[1] != NULL) {
++			ret = copy_to_user(((char *)arg+SENSOR_NAME_MAX_LEN),
++				sensor_names[1], strlen(sensor_names[1])+1);
++			if (ret != 0) {
++				LOG_ERR("copy_to_user 2 failed: %d\n", ret);
++				break;
++			}
++		}
++
++		if (sensor_names[2] != NULL) {
++			ret = copy_to_user(((char *)arg+SENSOR_NAME_MAX_LEN*2),
++				sensor_names[2], strlen(sensor_names[2])+1);
++			if (ret != 0) {
++				LOG_ERR("copy_to_user 3 failed: %d\n", ret);
++				break;
++			}
++		}
++
++		if (sensor_names[3] != NULL) {
++			ret = copy_to_user(((char *)arg+SENSOR_NAME_MAX_LEN*3),
++				sensor_names[3], strlen(sensor_names[3])+1);
++			if (ret != 0) {
++				LOG_ERR("copy_to_user 4 failed: %d\n", ret);
++				break;
++			}
++		}
++
++		if (sensor_names[4] != NULL) {
++			ret = copy_to_user(((char *)arg+SENSOR_NAME_MAX_LEN*4),
++				sensor_names[4], strlen(sensor_names[4])+1);
++			if (ret != 0) {
++				LOG_ERR("copy_to_user 4 failed: %d\n", ret);
++				break;
++			}
++		}
++		#undef SENSOR_NAME_MAX_LEN
++		break;
++	}
++
++	case CCU_READ_REGISTER:
++	{
++		int regToRead = (int)arg;
++		long regVal;
++
++		/*
++		 * 官核 case 0xc004630e: arg<0x20 时返回
++		 * *(ccu_base + arg*4 + 0x80)，否则打印后返回 0；
++		 * 该值直接作为 ioctl 返回值，故需先释放 user_mutex。
++		 */
++		if ((unsigned int)regToRead < 0x20)
++			regVal = ccu_read_info_reg(regToRead);
++		else {
++			LOG_ERR("read register index out of range: %d\n",
++				regToRead);
++			regVal = 0;
++		}
++		mutex_unlock(&g_ccu_device->user_mutex);
++		return regVal;
++	}
++
++	case CCU_WRITE_REGISTER:
++	{
++		struct {
++			uint32_t reg;
++			uint32_t val;
++		} reg32;
++
++		/* 官核 case 0xc004630f: copy 8 字节, reg<0x20 才写 */
++		ret = copy_from_user(&reg32, (void *)arg, sizeof(reg32));
++		if (ret != 0) {
++			ret = -EFAULT;
++			break;
++		}
++		if (reg32.reg < 0x20)
++			ccu_write_info_reg(reg32.reg, reg32.val);
++		else
++			LOG_ERR("write register index out of range: %d\n",
++				reg32.reg);
++		ret = 0;
++		break;
++	}
++
++	case CCU_IOCTL_IMPORT_MEM:
++	{
++		struct ion_handle *handle;
++		struct import_mem_s import_mem;
++
++		ret = copy_from_user(&import_mem,
++			(void *)arg, sizeof(struct import_mem_s));
++		if (ret != 0) {
++			LOG_ERR(
++			"CCU_IOCTL_IMPORT_MEM copy_to_user failed: %d\n",
++			ret);
++			break;
++		}
++
++		for (i = 0; i < CCU_IMPORT_BUF_NUM; i++) {
++			if (import_mem.memID[i] == CCU_IMPORT_BUF_UNDEF) {
++				LOG_INF_MUST("imported buffer count: %d\n", i);
++				break;
++			}
++
++			handle = ccu_ion_import_handle(
++				import_mem.memID[i]);
++
++			if (IS_ERR(handle)) {
++				ret = -EFAULT;
++				LOG_ERR(
++				"CCU ccu_ion_import_handle failed: %d\n", ret);
++				break;
++			}
++
++			import_buffer_handle[i] = handle;
++		}
++
++		break;
++	}
++
++	case CCU_IOCTL_LOAD_CCU_BIN:
++	{
++		enum CCU_BIN_TYPE type;
++
++		/*
++		 * 官核 case 0x4004631e:
++		 *   copy 4 字节 type; (type | power_status) != 0 时调用
++		 *   ccu_load_bin(g_ccu_device, type)，否则 -EFAULT
++		 */
++		ret = copy_from_user(&type, (void *)arg,
++			sizeof(enum CCU_BIN_TYPE));
++		if (ret != 0) {
++			LOG_ERR(
++			"[LOAD_CCU_BIN] copy_from_user failed, ret=%d\n", ret);
++			ret = -EFAULT;
++			break;
++		}
++		LOG_INF_MUST("load ccu bin %d\n", type);
++		if (((uint32_t)type |
++			(uint32_t)ccu_query_power_status()) != 0) {
++			ret = ccu_load_bin(g_ccu_device, type);
++		} else {
++			LOG_ERR("ccu_load_bin without powered on\n");
++			ret = -EFAULT;
++		}
++		break;
++	}
++
++	case CCU_IOCTL_IPC_SEND_CMD:
++	{
++		struct ccu_control_info msg;
++		uint32_t *indata = NULL;
++		uint32_t *outdata = NULL;
++
++		/*
++		 * 官核 case 0x40046320 (0x1400 in / 0x800 out):
++		 *   copy 48 字节 ccu_control_info;
++		 *   inDataSize < 0x1401 才继续，copy in -> ccuControl ->
++		 *   outDataSize <= 0x800 才 copy out
++		 */
++		indata = kmalloc(CCU_IPC_IBUF_CAPACITY, GFP_KERNEL);
++		outdata = kmalloc(CCU_IPC_OBUF_CAPACITY, GFP_KERNEL);
++		if ((indata == NULL) || (outdata == NULL)) {
++			kfree(indata);
++			kfree(outdata);
++			ret = -ENOMEM;
++			break;
++		}
++
++		ret = copy_from_user(&msg, (void *)arg,
++			sizeof(struct ccu_control_info));
++		if (ret != 0) {
++			LOG_ERR(
++			"CCU_IOCTL_IPC_SEND_CMD copy_from_user failed: %d\n",
++			ret);
++			kfree(indata);
++			kfree(outdata);
++			ret = -EFAULT;
++			break;
++		}
++
++		if (msg.inDataSize < 0x1401) {
++			ret = copy_from_user(indata,
++				(void *)msg.inDataPtr, msg.inDataSize);
++			if (ret != 0) {
++				LOG_ERR(
++				"CCU_IOCTL_IPC_SEND_CMD copy in failed: %d\n",
++				ret);
++				kfree(indata);
++				kfree(outdata);
++				ret = -EFAULT;
++				break;
++			}
++
++			ccuControl(
++				msg.feature_type,
++				(enum IMGSENSOR_SENSOR_IDX)msg.sensor_idx,
++				msg.msg_id, indata, msg.inDataSize,
++				outdata, msg.outDataSize);
++
++			if (msg.outDataSize > 0x800) {
++				ret = -EINVAL;
++			} else {
++				ret = copy_to_user((void *)msg.outDataPtr,
++					outdata, msg.outDataSize);
++				if (ret != 0)
++					ret = -EFAULT;
++			}
++		} else {
++			ret = -EINVAL;
++		}
++
++		kfree(indata);
++		kfree(outdata);
++		break;
++	}
++
++	case CCU_IOCTL_ALLOC_MEM:
++	{
++		struct CcuMemHandle handle;
++
++		/* 官核 case 0x40046321: copy 40 字节 CcuMemInfo,
++		 * ccu_allocate_mem(&handle, size, cached)，不回写用户内存 */
++		handle.ionHandleKd = NULL;
++		ret = copy_from_user(&handle.meminfo, (void *)arg,
++			sizeof(struct CcuMemInfo));
++		if (ret != 0) {
++			LOG_ERR(
++			"CCU_IOCTL_ALLOC_MEM copy_from_user failed: %d\n",
++			ret);
++			ret = -EFAULT;
++			break;
++		}
++
++		ret = ccu_allocate_mem(&handle, handle.meminfo.size,
++			handle.meminfo.cached);
++		if (ret != 0)
++			LOG_ERR("CCU_IOCTL_ALLOC_MEM fail: %d\n", ret);
++		break;
++	}
++
++	case CCU_IOCTL_DEALLOC_MEM:
++	{
++		struct CcuMemHandle handle;
++
++		/* 官核 case 0x40046322: copy 40 字节 -> ccu_deallocate_mem
++		 * -> 回写 0x28 字节 CcuMemInfo */
++		handle.ionHandleKd = NULL;
++		ret = copy_from_user(&handle.meminfo, (void *)arg,
++			sizeof(struct CcuMemInfo));
++		if (ret != 0) {
++			LOG_ERR(
++			"CCU_IOCTL_DEALLOC_MEM copy_from_user failed: %d\n",
++			ret);
++			ret = -EFAULT;
++			break;
++		}
++
++		ret = ccu_deallocate_mem(&handle);
++		if (ret != 0) {
++			LOG_ERR("CCU_IOCTL_DEALLOC_MEM fail: %d\n", ret);
++			break;
++		}
++
++		ret = copy_to_user((void *)arg, &handle.meminfo,
++			sizeof(struct CcuMemInfo));
++		if (ret != 0) {
++			LOG_ERR(
++			"CCU_IOCTL_DEALLOC_MEM copy_to_user failed: %d\n",
++			ret);
++			ret = -EFAULT;
++		}
++		break;
++	}
++
++	case CCU_IOCTL_READ_STRUCT_SIZE:
++	{
++		uint32_t count = 0;
++		uint32_t *struct_size = NULL;
++
++		/*
++		 * 官核 case 0xc0046324: copy 4 字节 count ->
++		 * kmalloc(count<<2) -> 从 SPREG_10(0xa8) 指向的 CCU 内存
++		 * 读取 count 个结构体大小 -> count<7 时回写用户
++		 */
++		ret = copy_from_user(&count, (void *)arg,
++			sizeof(uint32_t));
++		if (ret != 0) {
++			ret = -EFAULT;
++			break;
++		}
++
++		struct_size = kmalloc((count << 2), GFP_KERNEL);
++		if (struct_size == NULL) {
++			LOG_ERR("CCU_IOCTL_READ_STRUCT_SIZE kmalloc failed\n");
++			ret = -ENOMEM;
++			break;
++		}
++
++		ret = ccu_read_struct_size(struct_size, count);
++		if (ret == 0) {
++			ret = copy_to_user((void *)arg, struct_size,
++				count << 2);
++			if (ret != 0)
++				ret = -EFAULT;
++		}
++
++		kfree(struct_size);
++		break;
++	}
++
++	case CCU_IOCTL_PRINT_REG:
++	{
++		uint32_t *reg_buf = NULL;
++		uint32_t dump_size = CCU_HW_DUMP_SIZE + CCU_DMEM_SIZE +
++			CCU_PMEM_SIZE;
++
++		/* 官核 case 0x80046325: kmalloc(0x40550) + ccu_print_reg
++		 * + copy_to_user(0x40550) */
++		reg_buf = kmalloc(dump_size, GFP_KERNEL);
++		if (reg_buf == NULL) {
++			ret = -ENOMEM;
++			break;
++		}
++
++		ccu_print_reg(reg_buf);
++		ret = copy_to_user((void *)arg, reg_buf, dump_size);
++		if (ret != 0)
++			ret = -EFAULT;
++
++		kfree(reg_buf);
++		break;
++	}
++
++	case CCU_IOCTL_PRINT_SRAM_LOG:
++	{
++		char *log_buf = NULL;
++
++		/* 官核 case 0x80046326: kmalloc(0x1400) + ccu_print_sram_log
++		 * + copy_to_user(0x1400) */
++		log_buf = kmalloc(0x1400, GFP_KERNEL);
++		if (log_buf == NULL) {
++			ret = -ENOMEM;
++			break;
++		}
++
++		ccu_print_sram_log(log_buf);
++		ret = copy_to_user((void *)arg, log_buf, 0x1400);
++		if (ret != 0)
++			ret = -EFAULT;
++
++		kfree(log_buf);
++		break;
++	}
++
++	default:
++		LOG_WARN("ioctl:No such command!\n");
++		ret = -EINVAL;
++		break;
++	}
++
++EXIT:
++	if (ret != 0) {
++		LOG_ERR(
++		"fail, cmd(%d), cmd_nr(%d), pid(%d),",
++			cmd, _IOC_NR(cmd), user->open_pid);
++		LOG_ERR(
++		"fail, (process, pid, tgid)=(%s, %d, %d)\n",
++			current->comm, current->pid, current->tgid);
++	}
++
++	/* 官核出口: WAIT_AF_IRQ/WAIT_IRQ 未加锁, 其余解锁 */
++	if ((cmd | 1) != CCU_IOCTL_WAIT_IRQ)
++		mutex_unlock(&g_ccu_device->user_mutex);
++
++	return ret;
++}
++
++/*
++ * 官核 ccu_release (0xffffff8008cab4ec):
++ *   mutex_lock(device + 0x50)
++ *   ccu_delete_user(user); _user_count--
++ *   _user_count > 0 -> 直接返回(bypass release flow)
++ *   _user_count < 1 -> ccu_force_powerdown + 释放 import handles +
++ *     ccu_deallocate_mem(cached=0) + ccu_deallocate_mem(cached=1) +
++ *     ion_client_destroy(ccu_ion_uninit)
++ * 关键: 不释放这两个槽位会导致 ion client 已销毁而
++ *       ccu_buffer_handle[].meminfo.va 仍被 ccu_da_to_va 使用,
++ *       再次 ALLOC_MEM/LOAD_CCU_BIN 时写失效 kmap -> oops
++ */
++static int ccu_release(struct inode *inode, struct file *flip)
++{
++	struct ccu_user_s *user = flip->private_data;
++	int i = 0;
++	struct CcuMemHandle handle = {0};
++
++	mutex_lock(&g_ccu_device->user_mutex);
++
++	LOG_INF_MUST("%s pid:%d tid:%d cnt:%d+\n", __func__,
++		user->open_pid, user->open_tgid, _user_count);
++
++	ccu_delete_user(user);
++	_user_count--;
++
++	if (_user_count > 0) {
++		LOG_INF_MUST("%s bypass release flow-\n", __func__);
++		mutex_unlock(&g_ccu_device->user_mutex);
++		return 0;
++	}
++
++	ccu_force_powerdown();
++
++	for (i = 0; i < CCU_IMPORT_BUF_NUM; i++) {
++		if (import_buffer_handle[i] ==
++			(struct ion_handle *)CCU_IMPORT_BUF_UNDEF) {
++			LOG_INF_MUST("freed buffer count: %d\n", i);
++			break;
++		}
++
++		/*can't in spin_lock*/
++		ccu_ion_free_import_handle(import_buffer_handle[i]);
++	}
++
++	/* 官核: 释放两个 cached 槽位, 必须在 ccu_ion_uninit 之前 */
++	handle.meminfo.cached = 0;
++	ccu_deallocate_mem(&handle);
++	handle.meminfo.cached = 1;
++	ccu_deallocate_mem(&handle);
++
++	ccu_ion_uninit();
++
++	LOG_INF_MUST("%s -\n", __func__);
++
++	mutex_unlock(&g_ccu_device->user_mutex);
++
++	return 0;
++}
++
++
++/******************************************************************************
++ *
++ *****************************************************************************/
++static int ccu_mmap(struct file *flip, struct vm_area_struct *vma)
++{
++	unsigned long length = 0;
++	unsigned int pfn = 0x0;
++
++	length = (vma->vm_end - vma->vm_start);
++	/*  */
++	vma->vm_page_prot = pgprot_noncached(vma->vm_page_prot);
++	pfn = vma->vm_pgoff << PAGE_SHIFT;
++
++	LOG_DBG
++	("CCU_mmap: vm_pgoff(0x%lx),pfn(0x%x),phy(0x%lx)\n",
++	vma->vm_pgoff, pfn, vma->vm_pgoff << PAGE_SHIFT);
++	LOG_DBG
++	("vm_start(0x%lx),vm_end(0x%lx),length(0x%lx)\n",
++	vma->vm_start, vma->vm_end, length);
++
++	/*if (pfn >= CCU_REG_BASE_HW) {*/
++
++	if (pfn == (ccu_hw_base - CCU_HW_OFFSET)) {
++		if (length > PAGE_SIZE) {
++			LOG_ERR("mmap range error :");
++			LOG_ERR
++		    ("module(0x%x),length(0x%lx),CCU_HW_BASE(0x%x)!\n",
++		     pfn, length, 0x4000);
++			return -EAGAIN;
++		}
++	} else if (pfn == CCU_CAMSYS_BASE) {
++		if (length > CCU_CAMSYS_SIZE) {
++			LOG_ERR("mmap range error :");
++			LOG_ERR
++		    ("module(0x%x),length(0x%lx),CCU_CAMSYS_BASE_HW(0x%x)!\n",
++		     pfn, length, 0x4000);
++			return -EAGAIN;
++		}
++	} else if (pfn == CCU_PMEM_BASE) {
++		if (length > CCU_PMEM_SIZE) {
++			LOG_ERR("mmap range error :");
++			LOG_ERR
++		    ("module(0x%x),length(0x%lx),CCU_PMEM_BASE_HW(0x%x)!\n",
++		     pfn, length, 0x4000);
++			return -EAGAIN;
++		}
++	} else if (pfn == CCU_DMEM_BASE) {
++		if (length > CCU_DMEM_SIZE) {
++			LOG_ERR("mmap range error :");
++			LOG_ERR
++		    ("module(0x%x),length(0x%lx),CCU_PMEM_BASE_HW(0x%x)!\n",
++		     pfn, length, 0x4000);
++			return -EAGAIN;
++		}
++	} else {
++		LOG_ERR("Illegal starting HW addr for mmap!\n");
++		return -EAGAIN;
++	}
++
++	if (remap_pfn_range
++	    (vma, vma->vm_start, vma->vm_pgoff,
++	    vma->vm_end - vma->vm_start, vma->vm_page_prot)) {
++		LOG_ERR("remap_pfn_range\n");
++		return -EAGAIN;
++	}
++	LOG_DBG("map_check_1\n");
++
++	/*
++	 * } else {
++	 *	LOG_DBG("map_check_2\n");
++	 *	return ccu_mmap_hw(flip, vma);
++	 *}
++	 */
++
++	return 0;
++}
++
++/******************************************************************************
++ *
++ *****************************************************************************/
++static dev_t ccu_devt;
++static struct cdev *ccu_chardev;
++static struct class *ccu_class;
++static int ccu_num_devs;
++
++static inline void ccu_unreg_chardev(void)
++{
++	/* Release char driver */
++	if (ccu_chardev != NULL) {
++		cdev_del(ccu_chardev);
++		ccu_chardev = NULL;
++	}
++	unregister_chrdev_region(ccu_devt, 1);
++}
++
++static inline int ccu_reg_chardev(void)
++{
++	int ret = 0;
++
++	ret = alloc_chrdev_region(&ccu_devt, 0, 1, CCU_DEV_NAME);
++	if ((ret) < 0) {
++		LOG_ERR("alloc_chrdev_region failed, %d\n", ret);
++		return ret;
++	}
++	/* Allocate driver */
++	ccu_chardev = cdev_alloc();
++	if (ccu_chardev == NULL) {
++		LOG_ERR("cdev_alloc failed\n");
++		ret = -ENOMEM;
++		goto EXIT;
++	}
++
++	/* Attatch file operation. */
++	cdev_init(ccu_chardev, &ccu_fops);
++
++	ccu_chardev->owner = THIS_MODULE;
++
++	/* Add to system */
++	ret = cdev_add(ccu_chardev, ccu_devt, 1);
++	if ((ret) < 0) {
++		LOG_ERR("Attatch file operation failed, %d\n", ret);
++		goto EXIT;
++	}
++
++EXIT:
++	if (ret < 0)
++		ccu_unreg_chardev();
++
++	return ret;
++}
++
++/*****************************************************************************
++ * platform_driver
++ ****************************************************************************/
++
++static int ccu_read_platform_info_from_dt(struct device_node
++		*node)
++{
++	uint32_t reg[4] = {0, 0, 0, 0};
++	int ret = 0;
++
++	ret = of_property_read_u32_array(node, "reg", reg, 4);
++	if (ret < 0)
++		LOG_ERR("of_property_read_u32_array ERR : %d\n", ret);
++
++	ccu_hw_base = reg[1];
++
++	LOG_DBG("ccu read dt property ccu_hw_base = %x\n", ccu_hw_base);
++
++	return ret;
++}
++
++static int ccu_probe(struct platform_device *pdev)
++{
++#ifdef CONFIG_OF
++	struct device *dev;
++	struct device_node *node;
++	int ret = 0;
++	uint32_t phy_addr;
++	uint32_t phy_size;
++
++
++	node = pdev->dev.of_node;
++	g_ccu_device->dev = &pdev->dev;
++	LOG_DBG("probe 0, pdev id = %d name = %s\n", pdev->id,
++		pdev->name);
++
++	ccu_read_platform_info_from_dt(node);
++
++#ifdef MTK_CCU_EMULATOR
++	/* emulator will fill ccu_base and bin_base */
++	/*ccu_init_emulator(g_ccu_device);*/
++#else
++	/* get register address */
++if ((strcmp("ccu", g_ccu_device->dev->of_node->name) == 0)) {
++
++/* get physical address of pmem  */
++/* ioremap_wc() has no access 4 bytes alignmen
++ * limitation as of_iomap() does?
++ * https://forums.xilinx.com/xlnx/attachments/
++ * xlnx/ELINUX/11158/1/Linux%20CPU%20to%20PL%20Access.pdf
++ */
++
++	/*remap ccu_base*/
++	phy_addr = ccu_hw_base;
++	phy_size = 0x1000;
++#ifdef CCU_LDVT
++	g_ccu_device->ccu_base =
++		(unsigned long)ioremap_wc(phy_addr, phy_size);
++#else
++	g_ccu_device->ccu_base =
++		(unsigned long)ioremap(phy_addr, phy_size);
++#endif
++	LOG_INF("ccu_base pa: 0x%x, size: 0x%x\n", phy_addr, phy_size);
++	LOG_INF("ccu_base va: 0x%lx\n", g_ccu_device->ccu_base);
++
++	/*remap dmem_base*/
++	phy_addr = CCU_DMEM_BASE;
++	phy_size = CCU_DMEM_SIZE;
++#ifdef CCU_LDVT
++	g_ccu_device->dmem_base =
++		(unsigned long)ioremap_wc(phy_addr, phy_size);
++#else
++	g_ccu_device->dmem_base =
++		(unsigned long)ioremap(phy_addr, phy_size);
++#endif
++	LOG_INF("dmem_base pa: 0x%x, size: 0x%x\n", phy_addr, phy_size);
++	LOG_INF("dmem_base va: 0x%lx\n", g_ccu_device->dmem_base);
++
++	/*remap pmem_base (IMEM)*/
++	/* 官核 ccu_init_hw: *(device+0x38) -> IMEM 全局, ccu_da_to_va 的
++	 * da < 0x10000000 段(DP_BIN)与 ccu_print_reg 都用它,
++	 * 官核该全局非 0, A11 之前未 ioremap, 必须补齐 */
++	phy_addr = CCU_PMEM_BASE;
++	phy_size = CCU_PMEM_SIZE;
++#ifdef CCU_LDVT
++	g_ccu_device->pmem_base =
++		(unsigned long)ioremap_wc(phy_addr, phy_size);
++#else
++	g_ccu_device->pmem_base =
++		(unsigned long)ioremap(phy_addr, phy_size);
++#endif
++	LOG_INF("pmem_base pa: 0x%x, size: 0x%x\n", phy_addr, phy_size);
++	LOG_INF("pmem_base va: 0x%lx\n", g_ccu_device->pmem_base);
++
++	/*remap camsys_base*/
++	phy_addr = CCU_CAMSYS_BASE;
++	phy_size = CCU_CAMSYS_SIZE;
++#ifdef CCU_LDVT
++	g_ccu_device->camsys_base =
++		(unsigned long)ioremap_wc(phy_addr, phy_size);
++#else
++	g_ccu_device->camsys_base =
++		(unsigned long)ioremap(phy_addr, phy_size);
++#endif
++	LOG_INF("camsys_base pa: 0x%x, size: 0x%x\n", phy_addr, phy_size);
++	LOG_INF("camsys_base va: 0x%lx\n", g_ccu_device->camsys_base);
++
++	/*remap n3d_a_base*/
++	phy_addr = CCU_N3D_A_BASE;
++	phy_size = CCU_N3D_A_SIZE;
++#ifdef CCU_LDVT
++	g_ccu_device->n3d_a_base =
++		(unsigned long)ioremap_wc(phy_addr, phy_size);
++#else
++	g_ccu_device->n3d_a_base =
++		(unsigned long)ioremap(phy_addr, phy_size);
++#endif
++	LOG_INF("n3d_a_base pa: 0x%x, size: 0x%x\n", phy_addr, phy_size);
++	LOG_INF("n3d_a_base va: 0x%lx\n", g_ccu_device->n3d_a_base);
++
++
++	/* get Clock control from device tree.  */
++	ccu_clk_pwr_ctrl[0] = devm_clk_get(g_ccu_device->dev,
++		"CCU_CLK_TOP_MUX");
++	if (ccu_clk_pwr_ctrl[0] == NULL)
++		LOG_ERR("Get CCU_CLK_TOP_MUX fail.\n");
++
++	ccu_clk_pwr_ctrl[1] = devm_clk_get(g_ccu_device->dev,
++		"MDP_PWR");
++	if (ccu_clk_pwr_ctrl[1] == NULL)
++		LOG_ERR("Get MDP_PWR fail.\n");
++
++	ccu_clk_pwr_ctrl[2] = devm_clk_get(g_ccu_device->dev,
++		"CAM_PWR");
++	if (ccu_clk_pwr_ctrl[2] == NULL)
++		LOG_ERR("Get CAM_PWR fail.\n");
++
++	ccu_clk_pwr_ctrl[3] = devm_clk_get(g_ccu_device->dev,
++		"CCU_CLK_CAM_CCU");
++	if (ccu_clk_pwr_ctrl[3] == NULL)
++		LOG_ERR("Get CCU_CLK_CAM_CCU fail.\n");
++
++	g_ccu_device->irq_num = irq_of_parse_and_map(node, 0);
++	LOG_DBG("probe 1, ccu_base: 0x%lx, bin_base: 0x%lx,",
++		g_ccu_device->ccu_base, g_ccu_device->bin_base);
++	LOG_DBG("probe 1, ccu_base:irq_num: %d, pdev: %p\n",
++		g_ccu_device->irq_num, g_ccu_device->dev);
++
++	if (g_ccu_device->irq_num > 0) {
++		/* get IRQ flag from device node */
++		unsigned int irq_info[3];
++
++		if (of_property_read_u32_array
++		    (node, "interrupts", irq_info, ARRAY_SIZE(irq_info))) {
++			LOG_DERR(
++			g_ccu_device->dev, "get irq flags from DTS fail!\n");
++			return -ENODEV;
++		}
++	} else {
++		LOG_DBG("No IRQ!!: ccu_num_devs=%d, devnode(%s), irq=%d\n",
++			ccu_num_devs, g_ccu_device->dev->of_node->name,
++			g_ccu_device->irq_num);
++	}
++
++	/* Only register char driver in the 1st time */
++	if (++ccu_num_devs == 1) {
++
++		/* Register char driver */
++		ret = ccu_reg_chardev();
++		if (ret) {
++			LOG_DERR(g_ccu_device->dev, "register char failed");
++			return ret;
++		}
++
++		/* Create class register */
++		ccu_class = class_create(THIS_MODULE, "ccudrv");
++		if (IS_ERR(ccu_class)) {
++			ret = PTR_ERR(ccu_class);
++			LOG_ERR("Unable to create class, err = %d\n", ret);
++			goto EXIT;
++		}
++
++		dev = device_create(
++		ccu_class, NULL, ccu_devt, NULL, CCU_DEV_NAME);
++		if (IS_ERR(dev)) {
++			ret = PTR_ERR(dev);
++			LOG_DERR(g_ccu_device->dev,
++			"Failed to create device: /dev/%s, err = %d",
++			CCU_DEV_NAME, ret);
++			goto EXIT;
++		}
++#ifdef CONFIG_PM_WAKELOCKS
++	wakeup_source_init(&ccu_wake_lock, "ccu_lock_wakelock");
++#else
++			wake_lock_init(&ccu_wake_lock, WAKE_LOCK_SUSPEND,
++				       "ccu_lock_wakelock");
++#endif
++
++		/* enqueue/dequeue control in ihalpipe wrapper */
++		init_waitqueue_head(&wait_queue_deque);
++		init_waitqueue_head(&wait_queue_enque);
++
++			/*for (i = 0; i < CCU_IRQ_NUM_TYPES; i++) {*/
++			/*      tasklet_init(ccu_tasklet[i].pCCU_tkt, */
++			/* ccu_tasklet[i].tkt_cb, 0);*/
++			/*}*/
++
++		/*register i2c driver callback*/
++		ret = ccu_i2c_register_driver();
++		if (ret < 0)
++			goto EXIT;
++		ret = ccu_i2c_set_n3d_base(g_ccu_device->n3d_a_base);
++		if (ret < 0)
++			goto EXIT;
++
++		/*allocate dma buffer for i2c*/
++		if (dma_set_mask(g_ccu_device->dev, DMA_BIT_MASK(36))) {
++			LOG_DERR(g_ccu_device->dev,
++				"dma_set_mask return error.");
++			goto EXIT;
++		}
++		g_ccu_device->i2c_dma_vaddr =
++		dma_alloc_coherent(g_ccu_device->dev, CCU_I2C_DMA_BUF_SIZE,
++			&g_ccu_device->i2c_dma_paddr, GFP_KERNEL);
++		if (g_ccu_device->i2c_dma_vaddr == NULL) {
++			LOG_DERR(g_ccu_device->dev,
++				"dma_alloc_coherent fail\n");
++			ret = -ENOMEM;
++			goto EXIT;
++		}
++
++		g_ccu_device->i2c_dma_mva = 0;
++
++EXIT:
++		if (ret < 0)
++			ccu_unreg_chardev();
++		}
++
++		ccu_init_hw(g_ccu_device);
++
++		LOG_INF_MUST("ccu probe cuccess...\n");
++
++	}
++#endif
++#endif
++
++	LOG_DBG("- X. CCU driver probe.\n");
++
++	return ret;
++}
++
++
++static int ccu_remove(struct platform_device *pDev)
++{
++	/*    struct resource *pRes; */
++	int irq_num;
++
++	/*  */
++	LOG_DBG("- E.");
++
++	/*free i2c dma buffer*/
++	dma_free_coherent(g_ccu_device->dev, CCU_I2C_DMA_BUF_SIZE,
++		g_ccu_device->i2c_dma_vaddr, g_ccu_device->i2c_dma_paddr);
++
++	/*uninit hw*/
++	ccu_uninit_hw(g_ccu_device);
++
++	/* unregister char driver. */
++	ccu_unreg_chardev();
++
++	/*ccu_i2c_del_drivers();*/
++	ccu_i2c_delete_driver();
++
++	/* Release IRQ */
++	disable_irq(g_ccu_device->irq_num);
++	irq_num = platform_get_irq(pDev, 0);
++	free_irq(irq_num, (void *)ccu_chardev);
++
++	/* kill tasklet */
++	/*for (i = 0; i < CCU_IRQ_NUM_TYPES; i++) {*/
++	/*      tasklet_kill(ccu_tasklet[i].p_ccu_tkt);*/
++	/*}*/
++
++	/*  */
++	device_destroy(ccu_class, ccu_devt);
++	/*  */
++	class_destroy(ccu_class);
++	ccu_class = NULL;
++	/*  */
++	return 0;
++}
++
++static int ccu_suspend(struct platform_device *pdev,
++		       pm_message_t mesg)
++{
++	return 0;
++}
++
++static int ccu_resume(struct platform_device *pdev)
++{
++	return 0;
++}
++
++/******************************************************************************
++ *
++ *****************************************************************************/
++static int __init CCU_INIT(void)
++{
++	int ret = 0;
++	int result = 0;
++
++	/*struct device_node *node = NULL;*/
++
++	g_ccu_device = kzalloc(sizeof(struct ccu_device_s), GFP_KERNEL);
++	/*g_ccu_device = dma_cache_coherent();*/
++
++	INIT_LIST_HEAD(&g_ccu_device->user_list);
++	mutex_init(&g_ccu_device->user_mutex);
++	mutex_init(&g_ccu_device->user_list_mutex);
++	mutex_init(&g_ccu_device->clk_mutex);
++	mutex_init(&g_ccu_device->ion_client_mutex);
++	init_waitqueue_head(&g_ccu_device->cmd_wait);
++
++	LOG_DBG("platform_driver_register start\n");
++	if (platform_driver_register(&ccu_driver)) {
++		LOG_ERR("failed to register CCU driver");
++		return -ENODEV;
++	}
++
++	LOG_DBG("platform_driver_register finsish\n");
++#ifdef CONFIG_MTK_QOS_SUPPORT_ENABLE
++	//Call pm_qos_add_request when
++	//initialize module or driver prob
++	pm_qos_add_request(&_ccu_qos_request,
++		PM_QOS_CAM_FREQ, PM_QOS_MM_FREQ_DEFAULT_VALUE);
++
++	//Call mmdvfs_qos_get_freq_steps
++	//to get supported frequency
++
++	result = mmdvfs_qos_get_freq_steps(PM_QOS_CAM_FREQ,
++		_g_freq_steps, &_step_size);
++#endif
++	if (result < 0)
++		LOG_ERR("get MMDVFS freq steps failed, result: %d\n", result);
++
++	return ret;
++}
++
++
++static void __exit CCU_EXIT(void)
++{
++#ifdef CONFIG_MTK_QOS_SUPPORT_ENABLE
++	//Call pm_qos_remove_request when
++	//de-initialize module or driver remove
++	pm_qos_remove_request(&_ccu_qos_request);
++#endif
++	platform_driver_unregister(&ccu_driver);
++	kfree(g_ccu_device);
++}
++
++
++/******************************************************************************
++ *
++ *****************************************************************************/
++module_init(CCU_INIT);
++module_exit(CCU_EXIT);
++MODULE_DESCRIPTION("MTK CCU Driver");
++MODULE_AUTHOR("SW1");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_drv.h b/drivers/misc/mediatek/ccu/src/mt6885/ccu_drv.h
+new file mode 100644
+index 000000000..3346d0dc2
+--- /dev/null
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_drv.h
+@@ -0,0 +1,365 @@
++/*
++ * Copyright (C) 2016 MediaTek Inc.
++ * Copyright (C) 2021 XiaoMi, Inc.
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ */
++
++#ifndef __CCU_DRV_H__
++#define __CCU_DRV_H__
++
++#include <linux/types.h>
++#include <linux/ioctl.h>
++#include "ccu_mailbox_extif.h"
++#include "kd_camera_feature.h"/*for sensoridx enum*/
++
++#ifdef CONFIG_COMPAT
++/*64 bit*/
++#include <linux/fs.h>
++#include <linux/compat.h>
++#endif
++
++/*---------------------------------------------------------------------------*/
++/*  CCU IRQ                                                                */
++/*---------------------------------------------------------------------------*/
++#define IRQ_USER_NUM_MAX        32
++#define SUPPORT_MAX_IRQ         32
++
++
++enum CCU_IRQ_CLEAR_ENUM {
++	CCU_IRQ_CLEAR_NONE,	/* non-clear wait, clear after wait */
++	CCU_IRQ_CLEAR_WAIT,	/* clear wait, clear before and after wait */
++	CCU_IRQ_CLEAR_STATUS,	/* clear specific status only */
++	CCU_IRQ_CLEAR_ALL	/* clear all status */
++};
++
++enum CCU_IRQ_TYPE_ENUM {
++	CCU_IRQ_TYPE_INT_CCU_ST,
++	CCU_IRQ_TYPE_INT_CCU_A_ST,
++	CCU_IRQ_TYPE_INT_CCU_B_ST,
++	CCU_IRQ_TYPE_AMOUNT
++};
++
++enum CCU_ST_ENUM {
++	CCU_SIGNAL_INT = 0, CCU_DMA_INT, CCU_IRQ_ST_AMOUNT
++};
++
++struct CCU_IRQ_TIME_STRUCT {
++	unsigned int tLastSig_sec;
++/* time stamp of the latest occurring signal */
++	unsigned int tLastSig_usec;
++/* time stamp of the latest occurring signal */
++	unsigned int tMark2WaitSig_sec;
++/* time period from marking a signal to user try to wait and get the signal */
++	unsigned int tMark2WaitSig_usec;
++/* time period from marking a signal to user try to wait and get the signal */
++	unsigned int tLastSig2GetSig_sec;
++/* time period from latest signal to user try to wait and get the signal */
++	unsigned int tLastSig2GetSig_usec;
++/* time period from latest signal to user try to wait and get the signal */
++	int passedbySigcnt;	/* the count for the signal passed by  */
++};
++
++struct CCU_WAIT_IRQ_ST {
++	enum CCU_IRQ_CLEAR_ENUM Clear;
++	enum CCU_ST_ENUM St_type;
++	unsigned int Status;
++	int UserKey;		/* user key for doing interrupt operation */
++	unsigned int Timeout;
++	struct CCU_IRQ_TIME_STRUCT TimeInfo;
++};
++
++struct CCU_REGISTER_USERKEY_STRUCT {
++	int userKey;
++	char userName[32];
++};
++
++struct CCU_WAIT_IRQ_STRUCT {
++	enum CCU_IRQ_TYPE_ENUM Type;
++	unsigned int bDumpReg;
++	struct CCU_WAIT_IRQ_ST EventInfo;
++};
++
++struct CCU_CLEAR_IRQ_ST {
++	int UserKey;		/* user key for doing interrupt operation */
++	enum CCU_ST_ENUM St_type;
++	unsigned int Status;
++};
++
++struct CCU_CLEAR_IRQ_STRUCT {
++	enum CCU_IRQ_TYPE_ENUM Type;
++	struct CCU_CLEAR_IRQ_ST EventInfo;
++};
++
++struct CCU_REG_STRUCT {
++	unsigned int module;
++	unsigned int Addr;	/* register's addr */
++	unsigned int Val;	/* register's value */
++};
++
++struct CCU_REG_IO_STRUCT {
++	struct CCU_REG_STRUCT *pData;	/* pointer to struct CCU_REG_STRUCT */
++	unsigned int Count;	/* count */
++};
++
++struct CCU_IRQ_INFO_STRUCT {
++	/* Add an extra index for status type in Ever -> signal or dma */
++	unsigned int Status[CCU_IRQ_TYPE_AMOUNT][CCU_IRQ_ST_AMOUNT]
++					[IRQ_USER_NUM_MAX];
++	unsigned int Mask[CCU_IRQ_TYPE_AMOUNT][CCU_IRQ_ST_AMOUNT];
++	unsigned int ErrMask[CCU_IRQ_TYPE_AMOUNT][CCU_IRQ_ST_AMOUNT];
++	signed int WarnMask[CCU_IRQ_TYPE_AMOUNT][CCU_IRQ_ST_AMOUNT];
++	/* flag for indicating that user do mark for a interrupt or not */
++	unsigned int MarkedFlag[CCU_IRQ_TYPE_AMOUNT][CCU_IRQ_ST_AMOUNT]
++					[IRQ_USER_NUM_MAX];
++	/* time for marking a specific interrupt */
++	unsigned int MarkedTime_sec[CCU_IRQ_TYPE_AMOUNT][32][IRQ_USER_NUM_MAX];
++	/* time for marking a specific interrupt */
++	unsigned int MarkedTime_usec[CCU_IRQ_TYPE_AMOUNT][32][IRQ_USER_NUM_MAX];
++	/* number of a specific signal that passed by */
++	signed int PassedBySigCnt[CCU_IRQ_TYPE_AMOUNT][32][IRQ_USER_NUM_MAX];
++	/* */
++	unsigned int LastestSigTime_sec[CCU_IRQ_TYPE_AMOUNT][32];
++	/* latest time for each interrupt */
++	unsigned int LastestSigTime_usec[CCU_IRQ_TYPE_AMOUNT][32];
++	/* latest time for each interrupt */
++};
++
++#define CCU_ISR_MAX_NUM 32
++#define INT_ERR_WARN_TIMER_THREAS 1000
++#define INT_ERR_WARN_MAX_TIME 3
++struct CCU_IRQ_ERR_WAN_CNT_STRUCT {
++	unsigned int m_err_int_cnt[CCU_IRQ_TYPE_AMOUNT][CCU_ISR_MAX_NUM];
++	/* cnt for each err int # */
++	unsigned int m_warn_int_cnt[CCU_IRQ_TYPE_AMOUNT][CCU_ISR_MAX_NUM];
++	/* cnt for each warning int # */
++	unsigned int m_err_int_mark[CCU_IRQ_TYPE_AMOUNT];
++	/* mark for err int, where its cnt > threshold */
++	unsigned int m_warn_int_mark[CCU_IRQ_TYPE_AMOUNT];
++	/* mark for warn int, where its cnt > threshold */
++	unsigned long m_int_usec[CCU_IRQ_TYPE_AMOUNT];
++};
++
++#define CCU_BUF_SIZE            (4096)
++#define CCU_BUF_SIZE_WRITE      1024
++#define CCU_BUF_WRITE_AMOUNT    6
++enum CCU_BUF_STATUS_ENUM {
++	CCU_BUF_STATUS_EMPTY,
++	CCU_BUF_STATUS_HOLD,
++	CCU_BUF_STATUS_READY
++};
++
++struct CCU_BUF_STRUCT {
++	enum CCU_BUF_STATUS_ENUM Status;
++	unsigned int Size;
++	unsigned char *pData;
++};
++
++struct CCU_BUF_INFO_STRUCT {
++	struct CCU_BUF_STRUCT Read;
++	struct CCU_BUF_STRUCT Write[CCU_BUF_WRITE_AMOUNT];
++};
++
++struct CCU_TIME_LOG_STRUCT {
++	unsigned int Vd;
++	unsigned int Expdone;
++	unsigned int WorkQueueVd;
++	unsigned int WorkQueueExpdone;
++	unsigned int TaskletVd;
++	unsigned int TaskletExpdone;
++};
++
++#ifdef MTK_VPU_KERNEL
++struct CCU_INFO_STRUCT {
++	spinlock_t SpinLockCcuRef;
++	spinlock_t SpinLockCcu;
++	spinlock_t SpinLockIrq[CCU_IRQ_TYPE_AMOUNT];
++	spinlock_t SpinLockIrqCnt[CCU_IRQ_TYPE_AMOUNT];
++	spinlock_t SpinLockRTBC;
++	spinlock_t SpinLockClock;
++	spinlock_t SpinLockI2cPower;
++	unsigned int IsCcuPoweredOn;
++
++	wait_queue_head_t WaitQueueHead;
++	wait_queue_head_t AFWaitQueueHead[IMGSENSOR_SENSOR_IDX_MAX_NUM];
++	wait_queue_head_t WaitQHeadList[SUPPORT_MAX_IRQ];
++
++	unsigned int UserCount;
++	unsigned int DebugMask;
++	signed int IrqNum;
++	struct CCU_IRQ_INFO_STRUCT IrqInfo;
++	struct CCU_IRQ_ERR_WAN_CNT_STRUCT IrqCntInfo;
++	struct CCU_BUF_INFO_STRUCT BufInfo;
++	struct CCU_TIME_LOG_STRUCT TimeLog;
++};
++#endif
++
++/*---------------------------------------------------------------------------*/
++/*  CCU working buffer                                                       */
++/*---------------------------------------------------------------------------*/
++#define SIZE_32BYTE	(32)
++#define SIZE_1MB	(1024*1024)
++#define SIZE_1MB_PWR2PAGE   (8)
++#define MAX_I2CBUF_NUM  1
++#define MAX_MAILBOX_NUM 2
++#define MAX_LOG_BUF_NUM 2
++
++#define MAILBOX_SEND 0
++#define MAILBOX_GET 1
++
++struct ccu_working_buffer_s {
++	uint8_t *va_pool;
++	uint32_t mva_pool;
++	uint32_t sz_pool;
++
++	uint8_t *va_i2c;	/* i2c buffer mode */
++	uint32_t mva_i2c;
++	uint32_t sz_i2c;
++
++	uint8_t *va_mb[MAX_MAILBOX_NUM];	/* mailbox              */
++	uint32_t mva_mb[MAX_MAILBOX_NUM];
++	uint32_t sz_mb[MAX_MAILBOX_NUM];
++
++	char *va_log[MAX_LOG_BUF_NUM];	/* log buffer           */
++	uint32_t mva_log[MAX_LOG_BUF_NUM];
++	uint32_t sz_log[MAX_LOG_BUF_NUM];
++	int32_t fd_log[MAX_LOG_BUF_NUM];
++};
++
++#ifdef CONFIG_COMPAT
++struct compat_ccu_working_buffer_s {
++	compat_uptr_t va_pool;
++	uint32_t mva_pool;
++	uint32_t sz_pool;
++
++	compat_uptr_t va_i2c;	/* i2c buffer mode */
++	uint32_t mva_i2c;
++	uint32_t sz_i2c;
++
++	compat_uptr_t va_mb[MAX_MAILBOX_NUM];	/* mailbox              */
++	uint32_t mva_mb[MAX_MAILBOX_NUM];
++	uint32_t sz_mb[MAX_MAILBOX_NUM];
++
++	compat_uptr_t va_log[MAX_LOG_BUF_NUM];	/* log buffer           */
++	uint32_t mva_log[MAX_LOG_BUF_NUM];
++	uint32_t sz_log[MAX_LOG_BUF_NUM];
++	int32_t fd_log[MAX_LOG_BUF_NUM];
++};
++#endif
++/*---------------------------------------------------------------------------*/
++/*  CCU Power                                                                */
++/*---------------------------------------------------------------------------*/
++struct ccu_power_s {
++	uint32_t bON;
++	uint32_t freq;
++	uint32_t power;
++	struct ccu_working_buffer_s workBuf;
++};
++
++#ifdef CONFIG_COMPAT
++struct compat_ccu_power_s {
++	uint32_t bON;
++	uint32_t freq;
++	uint32_t power;
++	struct compat_ccu_working_buffer_s workBuf;
++};
++#endif
++/*---------------------------------------------------------------------------*/
++/*  CCU command                                                              */
++/*---------------------------------------------------------------------------*/
++
++enum ccu_eng_status_e {
++	CCU_ENG_STATUS_SUCCESS,
++	CCU_ENG_STATUS_BUSY,
++	CCU_ENG_STATUS_TIMEOUT,
++	CCU_ENG_STATUS_INVALID,
++	CCU_ENG_STATUS_FLUSH,
++	CCU_ENG_STATUS_FAILURE,
++	CCU_ENG_STATUS_ERESTARTSYS,
++};
++
++/*---------------------------------------------------------------------------*/
++/*  CCU Command                                                              */
++/*---------------------------------------------------------------------------*/
++struct ccu_cmd_s {
++	struct ccu_msg task;
++	enum ccu_eng_status_e status;
++};
++
++/* 官核 CCU_IOCTL_SET_RUN copy 大小 = 24B (0x18) */
++struct ccu_run_s {
++	uint32_t log_level;
++	uint32_t log_taglevel;
++	uint32_t CtrlBufMva;
++	uint32_t CpuRefBufMva;
++	uint32_t CpuRefBufSz;
++	uint32_t bkdata_ddr_buf_mva;
++};
++
++/* 官核 CCU_IOCTL_LOAD_CCU_BIN copy 大小 = 4B */
++enum CCU_BIN_TYPE {
++	CCU_DP_BIN,
++	CCU_DDR_BIN
++};
++
++#define CCU_IMPORT_BUF_NUM 200
++#define CCU_IMPORT_BUF_UNDEF 0xFFFFFFFF
++struct import_mem_s {
++	uint32_t memID[CCU_IMPORT_BUF_NUM];
++};
++
++/*---------------------------------------------------------------------------*/
++/*  CAM FREQ                                                                 */
++/*---------------------------------------------------------------------------*/
++#define CCU_REQ_CAM_FREQ_HIGH 2
++#define CCU_REQ_CAM_FREQ_MID  1
++#define CCU_REQ_CAM_FREQ_NONE 0
++
++/*---------------------------------------------------------------------------*/
++/*  IOCTL Command                                                            */
++/*---------------------------------------------------------------------------*/
++#define CCU_MAGICNO             'c'
++#define CCU_IOCTL_SET_POWER                 _IOW(CCU_MAGICNO,   0, int)
++#define CCU_IOCTL_ENQUE_COMMAND             _IOW(CCU_MAGICNO,   1, int)
++#define CCU_IOCTL_DEQUE_COMMAND             _IOWR(CCU_MAGICNO,  2, int)
++#define CCU_IOCTL_FLUSH_COMMAND             _IOW(CCU_MAGICNO,   3, int)
++
++#define CCU_IOCTL_WAIT_AF_IRQ               _IOW(CCU_MAGICNO,   8, int)
++#define CCU_IOCTL_WAIT_IRQ                  _IOW(CCU_MAGICNO,   9, int)
++#define CCU_IOCTL_SEND_CMD                  _IOWR(CCU_MAGICNO, 10, int)
++#define CCU_IOCTL_SET_RUN                   _IOW(CCU_MAGICNO,  11, int)
++
++#define CCU_CLEAR_IRQ                       _IOW(CCU_MAGICNO,  12, int)
++#define CCU_REGISTER_IRQ_USER_KEY           _IOR(CCU_MAGICNO,  13, int)
++#define CCU_READ_REGISTER                   _IOWR(CCU_MAGICNO, 14, int)
++#define CCU_WRITE_REGISTER                  _IOWR(CCU_MAGICNO, 15, int)
++
++#define CCU_IOCTL_SET_WORK_BUF              _IOW(CCU_MAGICNO,  18, int)
++#define CCU_IOCTL_FLUSH_LOG                 _IOW(CCU_MAGICNO,  19, int)
++
++#define CCU_IOCTL_GET_I2C_DMA_BUF_ADDR      _IOR(CCU_MAGICNO,  20, int)
++#define CCU_IOCTL_SET_I2C_MODE              _IOW(CCU_MAGICNO,  21, int)
++#define CCU_IOCTL_GET_CURRENT_FPS           _IOR(CCU_MAGICNO,  23, int)
++#define CCU_IOCTL_GET_SENSOR_I2C_SLAVE_ADDR _IOR(CCU_MAGICNO,  24, int)
++#define CCU_IOCTL_GET_SENSOR_NAME           _IOR(CCU_MAGICNO,  25, int)
++#define CCU_IOCTL_GET_PLATFORM_INFO         _IOR(CCU_MAGICNO,  26, int)
++#define CCU_IOCTL_IMPORT_MEM		        _IOW(CCU_MAGICNO,  27, int)
++#define CCU_IOCTL_UPDATE_QOS_REQUEST        _IOW(CCU_MAGICNO,  28, int)
++#define CCU_IOCTL_UPDATE_CAM_FREQ_REQUEST	_IOW(CCU_MAGICNO,  29, int)
++#define CCU_IOCTL_LOAD_CCU_BIN              _IOW(CCU_MAGICNO,  30, int)
++#define CCU_IOCTL_IPC_SEND_CMD              _IOW(CCU_MAGICNO,  32, int)
++#define CCU_IOCTL_ALLOC_MEM                 _IOW(CCU_MAGICNO,  33, int)
++#define CCU_IOCTL_DEALLOC_MEM               _IOW(CCU_MAGICNO,  34, int)
++/* 官核对 cmd35 一律返回 -EINVAL "No such command"，不定义 35 */
++#define CCU_IOCTL_READ_STRUCT_SIZE          _IOWR(CCU_MAGICNO,  36, int)
++#define CCU_IOCTL_PRINT_REG                 _IOR(CCU_MAGICNO,  37, int)
++#define CCU_IOCTL_PRINT_SRAM_LOG            _IOR(CCU_MAGICNO,  38, int)
++
++#endif
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_ext_interface/ccu_ext_interface.h b/drivers/misc/mediatek/ccu/src/mt6885/ccu_ext_interface/ccu_ext_interface.h
+index f0d149a98..ae0765085 100644
+--- a/drivers/misc/mediatek/ccu/src/mt6885/ccu_ext_interface/ccu_ext_interface.h
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_ext_interface/ccu_ext_interface.h
+@@ -77,6 +77,24 @@ struct ccu_msg {
+ 	uint32_t sensor_idx;
+ };
+ 
++/* 官核 CCU_IOCTL_IPC_SEND_CMD copy 大小 = 48B (0x30) */
++struct ccu_control_info {
++	enum ccu_feature_type feature_type;
++	uint32_t sensor_idx;
++	uint32_t msg_id;
++	void *inDataPtr;
++	uint32_t inDataSize;
++	void *outDataPtr;
++	uint32_t outDataSize;
++};
++
++struct ap2ccu_ipc_t {
++	MUINT32 write_cnt;
++	MUINT32 read_cnt;
++	struct ccu_msg msg;
++	MBOOL ack;
++};
++
+ /******************************************************************************
+  * Status definition
+  *****************************************************************************/
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_hw.c b/drivers/misc/mediatek/ccu/src/mt6885/ccu_hw.c
+index 912802468..e2d6912be 100644
+--- a/drivers/misc/mediatek/ccu/src/mt6885/ccu_hw.c
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_hw.c
+@@ -31,9 +31,9 @@
+ #include "ion_drv.h"
+ #include <linux/iommu.h>
+ 
+-#ifdef CONFIG_MTK_IOMMU
++#ifdef CONFIG_MTK_IOMMU_V2
+ #include "mtk_iommu.h"
+-#include <dt-bindings/memory/mt6763-larb-port.h>
++#include <dt-bindings/memory/mt6885-larb-port.h>
+ #else
+ #include "m4u.h"
+ #endif
+@@ -46,11 +46,16 @@
+ #include "ccu_kd_mailbox.h"
+ #include "ccu_i2c.h"
+ #include "ccu_mva.h"
++#include "ccu_ipc.h"
++#include "ccu_platform_def.h"
++#include <linux/elf.h>
++#include <linux/firmware.h>
+ 
+ #include "kd_camera_feature.h"/*for sensorType in ccu_set_sensor_info*/
+ 
+ static uint64_t camsys_base;
+ static uint64_t bin_base;
++static uint64_t pmem_base;	/* 官核 @0x38: IMEM, da_to_va/print_reg 使用 */
+ static uint64_t dmem_base;
+ 
+ static struct ccu_device_s *ccu_dev;
+@@ -405,6 +410,7 @@ int ccu_init_hw(struct ccu_device_s *device)
+ 	ccu_base = device->ccu_base;
+ 	camsys_base = device->camsys_base;
+ 	bin_base = device->bin_base;
++	pmem_base = device->pmem_base;
+ 	dmem_base = device->dmem_base;
+ 
+ 	ccu_dev = device;
+@@ -579,11 +585,17 @@ int ccu_power(struct ccu_power_s *power)
+ 
+ 	} else if (power->bON == 0) {
+ 		/*CCU Power off*/
+-		if (ccuInfo.IsCcuPoweredOn == 1)
++		/*官核 case0: ccu_sw_hw_reset() + _ccu_powerdown()*/
++		if (ccuInfo.IsCcuPoweredOn == 1) {
++			ccu_sw_hw_reset();
+ 			ret = _ccu_powerdown(true);
++		}
+ 
+ 	} else if (power->bON == 2) {
+ 		/*Restart CCU, no need to release CG*/
++		/*官核 case2: 需已上电*/
++		if (ccuInfo.IsCcuPoweredOn != 1)
++			return 0;
+ 
+ 		/*0. Set CCU_A_RESET. CCU_HW_RST=1*/
+ 		/*TSF be affected.*/
+@@ -734,15 +746,44 @@ static int _ccu_powerdown(bool need_check_ccu_stat)
+ 	return 0;
+ }
+ 
+-int ccu_run(void)
++int ccu_run(struct ccu_run_s *info)
+ {
+ 	int32_t timeout = 100000;
+ 	struct ccu_mailbox_t *ccuMbPtr = NULL;
+ 	struct ccu_mailbox_t *apMbPtr = NULL;
+ 	uint32_t status;
++	uint32_t mmu_enable_reg;
++	uint32_t ccu_H2X_MSB;
++	struct CcuMemInfo *bin_mem = ccu_get_binary_memory();
++	uint32_t remapOffset = bin_mem->mva - CCU_CACHE_BASE;
++	struct shared_buf_map *sb_map_ptr = (struct shared_buf_map *)
++		((uint8_t *)dmem_base + OFFSET_CCU_SHARED_BUF_MAP_BASE);
+ 
+ 	LOG_DBG("+:%s\n", __func__);
+ 	ccu_irq_enable();
++	ccu_H2X_MSB = ccu_read_reg_bit(ccu_base, CTRL, H2X_MSB);
++	ccu_write_reg(ccu_base, AXI_REMAP, remapOffset);
++	LOG_INF_MUST("set CCU remap offset: %x\n", remapOffset);
++	ccu_write_reg(ccu_base, SPREG_04_LOG_LEVEL, info->log_level);
++	ccu_write_reg(ccu_base, SPREG_05_LOG_TAGLEVEL, info->log_taglevel);
++	ccu_write_reg(ccu_base, SPREG_06_CPUREF_BUF_ADDR,
++	(info->CpuRefBufMva - remapOffset) | (info->CpuRefBufSz & 0xFF));
++	ccu_write_reg(ccu_base, SPREG_21, info->CtrlBufMva);
++	LOG_INF_MUST("set CCU CtrlBufMva: %x\n", info->CtrlBufMva);
++	LOG_INF_MUST("CPU Ref Buf MVA %x(%x-%x), sz %dMB\n",
++	info->CpuRefBufMva, info->CpuRefBufMva, remapOffset, info->CpuRefBufSz);
++
++	sb_map_ptr->bkdata_ddr_buf_mva = info->bkdata_ddr_buf_mva;
++
++	if (ccu_H2X_MSB) {
++		ccu_config_m4u_port();
++		LOG_INF_MUST("CCU 34bits support: %x\n", ccu_H2X_MSB);
++	} else {
++		LOG_INF_MUST("CCU 32bits support: %x\n", ccu_H2X_MSB);
++	}
++
++	mmu_enable_reg = ccu_read_reg(ccu_base, H2X_CFG);
++	ccu_write_reg(ccu_base, H2X_CFG, (mmu_enable_reg | MMU_ENABLE_BIT));
+ 	/*smp_inner_dcache_flush_all();*/
+ 	/*LOG_DBG("cache flushed 2\n");*/
+ 	/*3. Set CCU_A_RESET. CCU_HW_RST=0*/
+@@ -826,7 +867,9 @@ int ccu_run(void)
+ 	LOG_DBG_MUST("ccu log test stat: %x\n",
+ 			ccu_read_reg(ccu_base, SPREG_08_CCU_INIT_CHECK));
+ 
+-	LOG_DBG_MUST("-:%s\n", __func__);
++	ccu_ipc_init((unsigned int *)dmem_base, (unsigned int *)ccu_base);
++
++	LOG_DBG_MUST("-:%s(0218)\n", __func__);
+ 
+ 	return 0;
+ }
+@@ -944,13 +987,49 @@ int ccu_flushLog(int argc, int *argv)
+ 
+ int ccu_read_info_reg(int regNo)
+ {
+-	int *offset = (int *)(uintptr_t)(ccu_base + 0x60 + regNo * 4);
++	/* 官核 READ_REGISTER: *(ccu_base + regNo*4 + 0x80) */
++	int *offset = (int *)(uintptr_t)(ccu_base + 0x80 + regNo * 4);
+ 
+ 	LOG_DBG("%s: %x\n", __func__, (unsigned int)(*offset));
+ 
+ 	return *offset;
+ }
+ 
++void ccu_write_info_reg(int regNo, int val)
++{
++	/* 官核 WRITE_REGISTER: *(ccu_base + regNo*4 + 0x80) = val */
++	writel(val, (void __iomem *)(uintptr_t)(ccu_base + 0x80 + regNo * 4));
++	LOG_DBG("%s: regNo(%d) val(%x)\n", __func__, regNo, val);
++}
++
++/*
++ * 官核 CCU_IOCTL_READ_STRUCT_SIZE (case 0xc0046324):
++ *   count 必须 < 7; 从 SPREG_10_STRUCT_SIZE_CHECK(0xa8) 给出的 DA
++ *   经 ccu_da_to_va 取到 CCU 内存中的结构体大小表, 读回 count 个 u32.
++ */
++int ccu_read_struct_size(uint32_t *structSizes, uint32_t structCnt)
++{
++	uint32_t i;
++	uint32_t *ccu_size;
++
++	if (structCnt >= 7) {
++		LOG_ERR("ccu struct size matching check violation\n");
++		return -EINVAL;
++	}
++
++	ccu_size = (uint32_t *)ccu_da_to_va(
++		*(volatile uint32_t *)(ccu_base + 0xa8), structCnt << 2);
++	if (ccu_size == NULL) {
++		LOG_ERR("ccu_read_struct_size: da to va failed\n");
++		return -EFAULT;
++	}
++
++	for (i = 0; i < structCnt; i++)
++		structSizes[i] = ccu_size[i];
++
++	return 0;
++}
++
+ int ccu_query_power_status(void)
+ {
+ 	return ccuInfo.IsCcuPoweredOn;
+@@ -983,3 +1062,357 @@ int ccu_irq_disable(void)
+ 
+ 	return 0;
+ }
++
++/* ============ 官核移植: ccu_load_bin / ccu_da_to_va / print 系列 ============ */
++
++int ccu_sanity_check(const struct firmware *fw)
++{
++	struct elf32_hdr *ehdr;
++	char class;
++
++	if (!fw) {
++		LOG_ERR("failed to load ccu_bin\n");
++		return -EINVAL;
++	}
++
++	if (fw->size < sizeof(struct elf32_hdr)) {
++		LOG_ERR("Image is too small\n");
++		return -EINVAL;
++	}
++
++	ehdr = (struct elf32_hdr *)fw->data;
++
++	/* We only support ELF32 at this point */
++	class = ehdr->e_ident[EI_CLASS];
++	if (class != ELFCLASS32) {
++		LOG_ERR("Unsupported class: %d\n", class);
++		return -EINVAL;
++	}
++
++	/* We assume the firmware has the same endianness as the host */
++# ifdef __LITTLE_ENDIAN
++	if (ehdr->e_ident[EI_DATA] != ELFDATA2LSB) {
++# else /* BIG ENDIAN */
++	if (ehdr->e_ident[EI_DATA] != ELFDATA2MSB) {
++# endif
++		LOG_ERR("Unsupported firmware endianness\n");
++		return -EINVAL;
++	}
++
++	if (fw->size < ehdr->e_shoff + sizeof(struct elf32_shdr)) {
++		LOG_ERR("Image is too small\n");
++		return -EINVAL;
++	}
++
++	if (memcmp(ehdr->e_ident, ELFMAG, SELFMAG)) {
++		LOG_ERR("Image is corrupted (bad magic)\n");
++		return -EINVAL;
++	}
++
++	/* 官核: (e_phnum - 1) > 0x13 视为非法, 即仅接受 1..20 个段 */
++	if ((ehdr->e_phnum - 1) > 0x13) {
++		LOG_ERR("No loadable segments\n");
++		return -EINVAL;
++	}
++
++	if (ehdr->e_phoff > fw->size) {
++		LOG_ERR("Firmware size is too small\n");
++		return -EINVAL;
++	}
++
++	/* 官核: e_phoff + e_phnum*sizeof(elf32_phdr) 不得超出镜像 */
++	if ((ehdr->e_phoff +
++		(u64)ehdr->e_phnum * sizeof(struct elf32_phdr)) > fw->size) {
++		LOG_ERR("Firmware size is too small\n");
++		return -EINVAL;
++	}
++
++	return 0;
++}
++
++static void ccu_load_memcpy(void *dst, const void *src, uint32_t len)
++{
++	int i;
++
++	for (i = 0; i < len/4; ++i)
++		writel(*((uint32_t *)src+i), (uint32_t *)dst+i);
++}
++
++static void ccu_load_memclr(void *dst, uint32_t len)
++{
++	int i = 0;
++
++	for (i = 0; i < len/4; ++i)
++		writel(0, (uint32_t *)dst+i);
++}
++
++int ccu_load_segments(const struct firmware *fw, enum CCU_BIN_TYPE type)
++{
++	struct elf32_hdr *ehdr;
++	struct elf32_phdr *phdr;
++	int i, ret = 0;
++	int timeout = 10;
++	unsigned int status;
++	const u8 *elf_data = fw->data;
++
++	/*0. Set CCU_A_RESET. CCU_HW_RST=1*/
++	if (type == CCU_DP_BIN) {
++		ccu_write_reg(ccu_base, RESET, 0xFF3FFCFF);
++		ccu_write_reg(ccu_base, RESET, 0x00010000);
++		ccu_write_reg(ccu_base, RESET, 0x0);
++		udelay(10);
++		ccu_write_reg(ccu_base, RESET, 0x00010000);
++		udelay(10);
++		ccu_write_reg(ccu_base, RESET, 0x0);
++		udelay(10);
++
++		status = ccu_read_reg(ccu_base, CCU_ST);
++		while (!(status & 0x100)) {
++			status = ccu_read_reg(ccu_base, CCU_ST);
++			udelay(300);
++			if (timeout < 0 && !(status & 0x100)) {
++				LOG_ERR("ccu halt before load bin, timeout");
++				return -EFAULT;
++			}
++			timeout--;
++		}
++	}
++	ehdr = (struct elf32_hdr *)elf_data;
++	phdr = (struct elf32_phdr *)(elf_data + ehdr->e_phoff);
++	/* go through the available ELF segments */
++	for (i = 0; i < ehdr->e_phnum; i++, phdr++) {
++		u32 da = phdr->p_paddr;
++		u32 memsz = phdr->p_memsz;
++		u32 filesz = phdr->p_filesz;
++		u32 offset = phdr->p_offset;
++		void *ptr;
++
++		if (phdr->p_type != PT_LOAD)
++			continue;
++
++		switch (type) {
++		case CCU_DP_BIN:
++		{
++			/* 官核: DP 载入 da <= 0x10000000 或 da >= 0x80000000 */
++			if (da < CCU_CORE_DMEM_BASE && da > CCU_CACHE_BASE)
++				continue;
++			break;
++		}
++		case CCU_DDR_BIN:
++		{
++			/* 官核: DDR 载入 da 在 [0x10000000, 0x80000000) */
++			if (da >= CCU_CORE_DMEM_BASE || da < CCU_CACHE_BASE)
++				continue;
++			break;
++		}
++		default:
++		{
++			LOG_ERR("binary type error %d\n",
++				type);
++			return -EFAULT;
++		}
++
++		}
++		LOG_INF("phdr: type %d da 0x%x memsz 0x%x filesz 0x%x\n",
++			phdr->p_type, da, memsz, filesz);
++
++		if (filesz > memsz) {
++			LOG_ERR("bad phdr filesz 0x%x memsz 0x%x\n",
++				filesz, memsz);
++			ret = -EINVAL;
++			break;
++		}
++
++		if (offset + filesz > fw->size) {
++			LOG_ERR("truncated fw: need 0x%x avail 0x%zx\n",
++				offset + filesz, fw->size);
++			ret = -EINVAL;
++			break;
++		}
++
++		/* grab the kernel address for this device address */
++		ptr = ccu_da_to_va(da, memsz);
++		if (!ptr) {
++			LOG_ERR("bad phdr da 0x%x mem 0x%x\n", da, memsz);
++			continue;
++		}
++
++		/* put the segment where the remote processor expects it */
++		if (phdr->p_filesz) {
++			ccu_load_memcpy(ptr,
++				(void *)elf_data + phdr->p_offset, filesz);
++		}
++
++		/*
++		 * Zero out remaining memory for this segment.
++		 */
++		if (memsz > filesz)
++			ccu_load_memclr(ptr + filesz, memsz - filesz);
++	}
++
++	return ret;
++}
++
++int ccu_load_bin(struct ccu_device_s *device, enum CCU_BIN_TYPE type)
++{
++	const struct firmware *firmware_p;
++	int ret = 0;
++
++	ret = request_firmware(&firmware_p, "lib3a.ccu", device->dev);
++	if (ret < 0) {
++		LOG_ERR("request_firmware failed: %d\n", ret);
++		goto EXIT;
++	}
++
++	ret = ccu_sanity_check(firmware_p);
++	if (ret < 0) {
++		LOG_ERR("sanity check failed: %d\n", ret);
++		goto EXIT;
++	}
++
++	ret = ccu_load_segments(firmware_p, type);
++	if (ret < 0)
++		LOG_ERR("load segments failed: %d\n", ret);
++EXIT:
++	release_firmware(firmware_p);
++	return ret;
++}
++
++/*
++ * 官核 ccu_da_to_va (0xffffff8008ca67bc):
++ *   da <  0x10000000            -> IMEM(pmem_base) + da,      限 0x20000
++ *   0x10000000 <= da < 0x80000000 -> DDR(bin_mem->va) + off,
++ *                                   限 (off+len)>>21 < 0xb 且 < bin_mem->size
++ *   da >= 0x80000000            -> DMEM(dmem_base) + off,      限 0x20000
++ */
++void *ccu_da_to_va(u64 da, int len)
++{
++	int offset = 0;
++	struct CcuMemInfo *bin_mem = ccu_get_binary_memory();
++
++	if (bin_mem == NULL || bin_mem->va == NULL) {
++		LOG_ERR("ccu ddr va not found!\n");
++		LOG_ERR("failed lookup da(%lx) len(%x) to va\n", da, len);
++		return NULL;
++	}
++
++	if (da < CCU_CACHE_BASE) {
++		offset = da;
++		if ((offset >= 0) && ((offset + len) < CCU_PMEM_SIZE)) {
++			LOG_INF_MUST("da(0x%lx) to va(0x%lx)\n",
++				da, pmem_base + offset);
++			return (uint32_t *)(pmem_base + offset);
++		}
++	} else if (da >= CCU_CORE_DMEM_BASE) {
++		offset = da - CCU_CORE_DMEM_BASE;
++		if ((offset >= 0) && ((offset + len) < CCU_DMEM_SIZE)) {
++			LOG_INF_MUST("da(0x%lx) to va(0x%lx)\n",
++				da, dmem_base + offset);
++			return (uint32_t *)(dmem_base + offset);
++		}
++	} else {
++		offset = da - CCU_CACHE_BASE;
++		if ((offset >= 0) &&
++			(((offset + len) >> 21) < 0xb) &&
++			((offset + len) < bin_mem->size)) {
++			LOG_INF_MUST("da(0x%lx) to va(0x%lx)\n",
++				da, (u64)bin_mem->va + offset);
++			return (uint32_t *)(bin_mem->va + offset);
++		}
++	}
++
++	LOG_ERR("failed lookup da(%x) len(%x) to va, offset(%x)\n",
++		(u32)da, len, offset);
++	return NULL;
++}
++
++int ccu_sw_hw_reset(void)
++{
++	uint32_t duration = 0;
++	uint32_t ccu_status;
++	uint32_t ccu_reset;
++
++	/* check halt is up */
++	ccu_status = ccu_read_reg(ccu_base, CCU_ST);
++	LOG_INF_MUST("[%s] polling CCU halt(0x%08x)\n", __func__, ccu_status);
++	duration = 0;
++	/* Stock kernel polls CCU_ST bit12 (tbnz w19,#12 in ccu_sw_hw_reset
++	 * @0xffffff8008ca5560) for halt; bit8 here never matches on this SoC
++	 * and the poll burned its full 1ms timeout before resetting anyway.
++	 */
++	while ((ccu_status & 0x1000) != 0x1000) {
++		duration++;
++		if (duration > 1000) {
++			LOG_ERR("[%s] polling halt, 1ms timeout: (0x%08x)\n",
++				__func__, ccu_status);
++			break;
++		}
++		udelay(10);
++		ccu_status = ccu_read_reg(ccu_base, CCU_ST);
++	}
++	LOG_INF_MUST("[%s] polling CCU halt done(0x%08x)\n",
++		__func__, ccu_status);
++
++	/* do SW reset */
++	ccu_reset = ccu_read_reg(ccu_base, RESET);
++	ccu_write_reg(ccu_base, RESET, ccu_reset | 0x700);
++	duration = 0;
++	ccu_reset = ccu_read_reg(ccu_base, RESET);
++	while ((ccu_reset & 0x7) != 0x7) {
++		duration++;
++		if (duration > 1000) {
++			LOG_ERR("[%s] polling reset, 1ms timeout: (0x%08x)\n",
++				__func__, ccu_reset);
++			break;
++		}
++		udelay(10);
++		ccu_reset = ccu_read_reg(ccu_base, RESET);
++	}
++	ccu_write_reg(ccu_base, RESET, ccu_reset & (~0x700));
++	ccu_reset = ccu_read_reg(ccu_base, RESET);
++
++	/* do HW reset */
++	ccu_write_reg(ccu_base, RESET, ccu_reset | 0xFF0000);
++	ccu_reset = ccu_read_reg(ccu_base, RESET);
++	ccu_write_reg(ccu_base, RESET, ccu_reset & (~0xFF0000));
++
++	return true;
++}
++
++/* 官核 ccu_print_reg: 拷 ccu_base[0,0x550) + DMEM[0,0x20000) + IMEM[0,0x20000) */
++void ccu_print_reg(uint32_t *Reg)
++{
++	uint32_t i;
++
++	for (i = 0; i < (CCU_HW_DUMP_SIZE / 4); i++)
++		Reg[i] = *(volatile uint32_t *)(ccu_base + i * 4);
++
++	for (i = 0; i < (CCU_DMEM_SIZE / 4); i++)
++		Reg[CCU_HW_DUMP_SIZE / 4 + i] =
++			*(volatile uint32_t *)(dmem_base + i * 4);
++
++	for (i = 0; i < (CCU_PMEM_SIZE / 4); i++)
++		Reg[CCU_HW_DUMP_SIZE / 4 + CCU_DMEM_SIZE / 4 + i] =
++			*(volatile uint32_t *)(pmem_base + i * 4);
++}
++
++/*
++ * 官核 ccu_print_sram_log:
++ *   src = DMEM + *(ccu_base + 0x9c)(SPREG_07_LOG_SRAM_ADDR)
++ *   拷 [0,0x7fc) -> +0, [0x800,0xffc) -> +0x800, [0x1000,0x13fc) -> +0x1000
++ */
++void ccu_print_sram_log(char *sram_log)
++{
++	uint32_t i;
++	uint32_t *src = (uint32_t *)(dmem_base +
++		*(volatile uint32_t *)(ccu_base + 0x9c));
++	uint32_t *dst = (uint32_t *)sram_log;
++
++	mb();
++	for (i = 0; i < (0x7fc / 4); i++)
++		dst[i] = src[i];
++	for (i = 0; i < (0x7fc / 4); i++)
++		dst[0x800 / 4 + i] = src[0x800 / 4 + i];
++	for (i = 0; i < (0x3fc / 4); i++)
++		dst[0x1000 / 4 + i] = src[0x1000 / 4 + i];
++}
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_i2c.c b/drivers/misc/mediatek/ccu/src/mt6885/ccu_i2c.c
+new file mode 100644
+index 000000000..7950b0921
+--- /dev/null
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_i2c.c
+@@ -0,0 +1,618 @@
++/*
++ * Copyright (C) 2016 MediaTek Inc.
++ * Copyright (C) 2021 XiaoMi, Inc.
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ */
++
++#include <linux/types.h>
++#include <linux/device.h>
++#include <linux/cdev.h>
++#include <linux/platform_device.h>
++#include <linux/dma-mapping.h>
++
++#include <linux/delay.h>
++#include <linux/uaccess.h>
++#include <linux/sched.h>
++
++#include <linux/module.h>
++#include <linux/kernel.h>
++#include <linux/init.h>
++#include <linux/io.h>
++#include <linux/i2c.h>
++
++#include "i2c-mtk.h"
++
++#include "ccu_cmn.h"
++#include "ccu_i2c.h"
++#include "ccu_i2c_hw.h"
++#include "ccu_mva.h"
++
++/******************************************************************************
++ *
++ *****************************************************************************/
++/*I2C Channel offset*/
++#define I2C_BASE_OFS_CH1 (0x200)
++#define MAX_I2C_CMD_LEN 255
++#define CCU_I2C_APDMA_TXLEN 128
++#define CCU_I2C_MAIN_HW_DRVNAME  "ccu_i2c_main_hwtrg"
++#define CCU_I2C_MAIN2_HW_DRVNAME  "ccu_i2c_main2_hwtrg"
++#define CCU_I2C_MAIN3_HW_DRVNAME  "ccu_i2c_main3_hwtrg"
++#define CCU_I2C_SUB_HW_DRVNAME  "ccu_i2c_sub_hwtrg"
++#define CCU_I2C_SUB2_HW_DRVNAME  "ccu_i2c_sub2_hwtrg"
++
++/*i2c driver hook*/
++
++static int ccu_i2c_probe_main(struct i2c_client *client,
++	const struct i2c_device_id *id);
++static int ccu_i2c_probe_main2(struct i2c_client *client,
++	const struct i2c_device_id *id);
++static int ccu_i2c_probe_main3(struct i2c_client *client,
++	const struct i2c_device_id *id);
++static int ccu_i2c_probe_sub(struct i2c_client *client,
++	const struct i2c_device_id *id);
++static int ccu_i2c_probe_sub2(struct i2c_client *client,
++	const struct i2c_device_id *id);
++
++static int ccu_i2c_remove(struct i2c_client *client);
++
++/*ccu i2c operation*/
++static struct i2c_client *get_ccu_i2c_client(
++	enum CCU_I2C_CHANNEL i2c_controller_id);
++static void ccu_i2c_dump_info(struct mt_i2c *i2c);
++static int ccu_i2c_controller_en(enum CCU_I2C_CHANNEL i2c_controller_id,
++	int enable);
++static int i2c_query_dma_buffer_addr(struct ccu_device_s *g_ccu_device,
++	enum CCU_I2C_CHANNEL i2c_controller_id,
++	uint32_t *mva, uint32_t *va_h, uint32_t *va_l,
++	uint32_t *i2c_id);
++static int ccu_i2c_controller_uninit(enum CCU_I2C_CHANNEL i2c_controller_id);
++
++/*i2c reg operation*/
++static inline u32 i2c_readl_dma(struct mt_i2c *i2c, u8 offset);
++static inline void i2c_writel_dma(u32 value, struct mt_i2c *i2c,
++				  u8 offset);
++static inline u16 i2c_readw(struct mt_i2c *i2c, u8 offset);
++static inline void i2c_writew(u16 value, struct mt_i2c *i2c,
++			      u16 offset);
++
++
++static enum CCU_I2C_CHANNEL g_ccuI2cChannel;
++static struct i2c_client *g_ccuI2cClientMain;
++static struct i2c_client *g_ccuI2cClientMain2;
++static struct i2c_client *g_ccuI2cClientMain3;
++static struct i2c_client *g_ccuI2cClientSub;
++static struct i2c_client *g_ccuI2cClientSub2;
++
++static const struct i2c_device_id ccu_i2c_main_ids[] = {
++	{CCU_I2C_MAIN_HW_DRVNAME, 0}, {} };
++static const struct i2c_device_id ccu_i2c_main2_ids[] = {
++	{CCU_I2C_MAIN2_HW_DRVNAME, 0}, {} };
++static const struct i2c_device_id ccu_i2c_main3_ids[]
++	= { {CCU_I2C_MAIN3_HW_DRVNAME, 0}, {} };
++static const struct i2c_device_id ccu_i2c_sub_ids[] = {
++	{CCU_I2C_SUB_HW_DRVNAME, 0}, {} };
++static const struct i2c_device_id ccu_i2c_sub2_ids[]
++	= { {CCU_I2C_SUB2_HW_DRVNAME, 0}, {} };
++static struct ion_handle *i2c_buffer_handle;
++static bool ccu_i2c_initialized[CCU_I2C_CHANNEL_MAX] = {0};
++
++#ifdef CONFIG_OF
++static const struct of_device_id ccu_i2c_main_driver_of_ids[] = {
++	{.compatible = "mediatek,ccu_sensor_i2c_main_hw",},
++	{}
++};
++
++static const struct of_device_id ccu_i2c_main2_driver_of_ids[] = {
++	{.compatible = "mediatek,ccu_sensor_i2c_main2_hw",},
++	{}
++};
++
++static const struct of_device_id ccu_i2c_main3_driver_of_ids[] = {
++	{.compatible = "mediatek,ccu_sensor_i2c_main3_hw",},
++	{}
++};
++
++static const struct of_device_id ccu_i2c_sub_driver_of_ids[] = {
++	{.compatible = "mediatek,ccu_sensor_i2c_sub_hw",},
++	{}
++};
++
++static const struct of_device_id ccu_i2c_sub2_driver_of_ids[] = {
++	{.compatible = "mediatek,ccu_sensor_i2c_sub2_hw",},
++	{}
++};
++#endif
++
++struct i2c_driver ccu_i2c_main_driver = {
++	.probe = ccu_i2c_probe_main,
++	.remove = ccu_i2c_remove,
++	.driver = {
++		.name = CCU_I2C_MAIN_HW_DRVNAME,
++		.owner = THIS_MODULE,
++#ifdef CONFIG_OF
++		.of_match_table = ccu_i2c_main_driver_of_ids,
++#endif
++	},
++	.id_table = ccu_i2c_main_ids,
++};
++
++struct i2c_driver ccu_i2c_main2_driver = {
++	.probe = ccu_i2c_probe_main2,
++	.remove = ccu_i2c_remove,
++	.driver = {
++		.name = CCU_I2C_MAIN2_HW_DRVNAME,
++		.owner = THIS_MODULE,
++#ifdef CONFIG_OF
++		.of_match_table = ccu_i2c_main2_driver_of_ids,
++#endif
++	},
++	.id_table = ccu_i2c_main2_ids,
++};
++
++struct i2c_driver ccu_i2c_main3_driver = {
++	.probe = ccu_i2c_probe_main3,
++	.remove = ccu_i2c_remove,
++	.driver = {
++		   .name = CCU_I2C_MAIN3_HW_DRVNAME,
++		   .owner = THIS_MODULE,
++#ifdef CONFIG_OF
++		   .of_match_table = ccu_i2c_main3_driver_of_ids,
++#endif
++		   },
++	.id_table = ccu_i2c_main3_ids,
++};
++
++struct i2c_driver ccu_i2c_sub_driver = {
++	.probe = ccu_i2c_probe_sub,
++	.remove = ccu_i2c_remove,
++	.driver = {
++		.name = CCU_I2C_SUB_HW_DRVNAME,
++		.owner = THIS_MODULE,
++#ifdef CONFIG_OF
++		.of_match_table = ccu_i2c_sub_driver_of_ids,
++#endif
++	},
++	.id_table = ccu_i2c_sub_ids,
++};
++
++struct i2c_driver ccu_i2c_sub2_driver = {
++	.probe = ccu_i2c_probe_sub2,
++	.remove = ccu_i2c_remove,
++	.driver = {
++		   .name = CCU_I2C_SUB2_HW_DRVNAME,
++		   .owner = THIS_MODULE,
++#ifdef CONFIG_OF
++		   .of_match_table = ccu_i2c_sub2_driver_of_ids,
++#endif
++		   },
++	.id_table = ccu_i2c_sub2_ids,
++};
++
++/*---------------------------------------------------------------------------*/
++/* CCU Driver: i2c driver funcs                                              */
++/*---------------------------------------------------------------------------*/
++static int ccu_i2c_probe_main(struct i2c_client *client,
++	const struct i2c_device_id *id)
++{
++	LOG_DBG_MUST(
++	"[ccu_i2c_probe] Attach I2C for HW trriger g_ccuI2cClientMain %p\n",
++	client);
++
++	/* get sensor i2c client */
++	g_ccuI2cClientMain = client;
++
++	LOG_DBG_MUST("[ccu_i2c_probe] Attached!!\n");
++
++	return 0;
++}
++
++static int ccu_i2c_probe_main2(struct i2c_client *client,
++	const struct i2c_device_id *id)
++{
++	LOG_DBG_MUST(
++		"[ccu_i2c_probe] Attach I2C for HW trriger g_ccuI2cClientMain2 %p\n",
++		client);
++
++	/* get sensor i2c client */
++	g_ccuI2cClientMain2 = client;
++
++	LOG_DBG_MUST("[ccu_i2c_probe] Attached!!\n");
++
++	return 0;
++}
++
++static int ccu_i2c_probe_main3(struct i2c_client *client,
++	const struct i2c_device_id *id)
++{
++	LOG_DBG_MUST(
++		"[ccu_i2c_probe] Attach I2C for HW trriger g_ccuI2cClientMain3 %p\n",
++		client);
++
++	/* get sensor i2c client */
++	g_ccuI2cClientMain3 = client;
++
++	LOG_DBG_MUST("[ccu_i2c_probe] Attached!!\n");
++
++	return 0;
++}
++
++static int ccu_i2c_probe_sub(struct i2c_client *client,
++	const struct i2c_device_id *id)
++{
++	/*int i4RetValue = 0;*/
++	LOG_DBG_MUST(
++		"[ccu_i2c_probe] Attach I2C for HW trriger g_ccuI2cClientSub %p\n",
++		client);
++
++	g_ccuI2cClientSub = client;
++
++	LOG_DBG_MUST("[ccu_i2c_probe] Attached!!\n");
++
++	return 0;
++}
++
++static int ccu_i2c_probe_sub2(struct i2c_client *client,
++	const struct i2c_device_id *id)
++{
++	/*int i4RetValue = 0;*/
++	LOG_DBG_MUST(
++		"[ccu_i2c_probe] Attach I2C for HW trriger g_ccuI2cClientSub2 %p\n",
++		client);
++
++	g_ccuI2cClientSub2 = client;
++
++	LOG_DBG_MUST("[ccu_i2c_probe] Attached!!\n");
++
++	return 0;
++}
++
++static int ccu_i2c_remove(struct i2c_client *client)
++{
++	return 0;
++}
++
++/*---------------------------------------------------------------------------*/
++/* CCU i2c public funcs                                                      */
++/*---------------------------------------------------------------------------*/
++int ccu_i2c_register_driver(void)
++{
++	int i2c_ret = 0;
++
++	LOG_DBG_MUST("i2c_add_driver(&ccu_i2c_main_driver)++\n");
++	i2c_ret = i2c_add_driver(&ccu_i2c_main_driver);
++	LOG_DBG_MUST("i2c_add_driver(&ccu_i2c_main_driver), ret: %d--\n",
++		i2c_ret);
++	LOG_DBG_MUST("i2c_add_driver(&ccu_i2c_main2_driver)++\n");
++	i2c_ret = i2c_add_driver(&ccu_i2c_main2_driver);
++
++	LOG_DBG_MUST("i2c_add_driver(&ccu_i2c_main2_driver), ret: %d--\n",
++		i2c_ret);
++	LOG_DBG_MUST("i2c_add_driver(&ccu_i2c_main3_driver)++\n");
++	i2c_ret = i2c_add_driver(&ccu_i2c_main3_driver);
++	LOG_DBG_MUST("i2c_add_driver(&main3_driver),ret:%d--\n", i2c_ret);
++	LOG_DBG_MUST("i2c_add_driver(&ccu_i2c_sub_driver)++\n");
++	i2c_ret = i2c_add_driver(&ccu_i2c_sub_driver);
++	LOG_DBG_MUST("i2c_add_driver(&ccu_i2c_sub_driver), ret: %d--\n",
++		i2c_ret);
++	LOG_DBG_MUST("i2c_add_driver(&ccu_i2c_sub2_driver)++\n");
++	i2c_ret = i2c_add_driver(&ccu_i2c_sub2_driver);
++	LOG_DBG_MUST("i2c_add_driver(&sub2_driver),ret:%d--\n", i2c_ret);
++
++	return 0;
++}
++
++int ccu_i2c_delete_driver(void)
++{
++	i2c_del_driver(&ccu_i2c_main_driver);
++	i2c_del_driver(&ccu_i2c_main2_driver);
++	i2c_del_driver(&ccu_i2c_main3_driver);
++	i2c_del_driver(&ccu_i2c_sub_driver);
++	i2c_del_driver(&ccu_i2c_sub2_driver);
++
++	return 0;
++}
++
++int ccu_i2c_set_channel(enum CCU_I2C_CHANNEL channel)
++{
++
++	if ((channel == CCU_I2C_CHANNEL_MAINCAM) ||
++		(channel == CCU_I2C_CHANNEL_SUBCAM) ||
++		(channel == CCU_I2C_CHANNEL_MAINCAM2) ||
++		(channel == CCU_I2C_CHANNEL_SUBCAM2) ||
++		(channel == CCU_I2C_CHANNEL_MAINCAM3)) {
++		g_ccuI2cChannel = channel;
++		return 0;
++	} else
++		return -EFAULT;
++}
++
++int ccu_i2c_controller_init(enum CCU_I2C_CHANNEL
++			    i2c_controller_id)
++{
++	if (ccu_i2c_initialized[i2c_controller_id] == MTRUE) {
++	/*if not first time init, release mutex first to avoid deadlock*/
++		LOG_DBG_MUST("reinit, temporily release mutex.\n");
++	}
++	if (ccu_i2c_controller_en(i2c_controller_id, 1) == -1) {
++		LOG_DBG("ccu_i2c_controller_en 1 fail\n");
++		return -1;
++	}
++
++	LOG_DBG_MUST("%s done.\n", __func__);
++
++	return 0;
++}
++
++int ccu_i2c_controller_uninit_all(void)
++{
++	int i;
++
++	for (i = CCU_I2C_CHANNEL_MIN ; i < CCU_I2C_CHANNEL_MAX ; i++) {
++		if (ccu_i2c_initialized[i])
++			ccu_i2c_controller_uninit((enum CCU_I2C_CHANNEL)i);
++	}
++
++	LOG_INF_MUST("%s done.\n", __func__);
++
++	return 0;
++}
++
++int ccu_get_i2c_dma_buf_addr(struct ccu_device_s *g_ccu_device,
++	struct ccu_i2c_buf_mva_ioarg *ioarg)
++{
++	int ret = 0;
++
++	ret = i2c_query_dma_buffer_addr(
++		g_ccu_device, ioarg->i2c_controller_id,
++		&ioarg->mva, &ioarg->va_h, &ioarg->va_l, &ioarg->i2c_id);
++
++	return ret;
++}
++
++
++int ccu_i2c_free_dma_buf_mva_all(void)
++{
++
++	ccu_deallocate_mva(&i2c_buffer_handle);
++
++	LOG_INF_MUST("%s done.\n", __func__);
++
++	return 0;
++}
++
++void ccu_i2c_dump_errr(void)
++{
++	struct i2c_client *pClient = NULL;
++	struct mt_i2c *i2c;
++	int i;
++
++	for (i = CCU_I2C_CHANNEL_MIN ; i < CCU_I2C_CHANNEL_MAX ; i++) {
++		LOG_INF_MUST(
++		"CCU Dump I2C controller[%d] reg ====================\n", i);
++		pClient = get_ccu_i2c_client((enum CCU_I2C_CHANNEL)i);
++		if (pClient != NULL) {
++			i2c = i2c_get_adapdata(pClient->adapter);
++			ccu_i2c_dump_info(i2c);
++		} else {
++			LOG_INF_MUST(
++				"I2C controller[%d] CCU client is null\n", i);
++		}
++	}
++}
++
++/*---------------------------------------------------------------------------*/
++/* CCU i2c static funcs                                              */
++/*---------------------------------------------------------------------------*/
++static int i2c_query_dma_buffer_addr(struct ccu_device_s *g_ccu_device,
++	enum CCU_I2C_CHANNEL i2c_controller_id
++	, uint32_t *mva, uint32_t *va_h, uint32_t *va_l, uint32_t *i2c_id)
++{
++	struct i2c_client *pClient = NULL;
++	struct mt_i2c *i2c;
++	int ret = 0;
++
++	pClient = get_ccu_i2c_client(i2c_controller_id);
++
++	if (pClient == MNULL) {
++		LOG_ERR("ccu client is NULL");
++		return -EFAULT;
++	}
++	if (g_ccu_device->dev == MNULL) {
++		LOG_ERR("ccu device is NULL");
++		return -EFAULT;
++	}
++
++	i2c = i2c_get_adapdata(pClient->adapter);
++
++	if (g_ccu_device->i2c_dma_mva == 0)	{
++		ret = ccu_allocate_mva(&g_ccu_device->i2c_dma_mva,
++			g_ccu_device->i2c_dma_vaddr, &i2c_buffer_handle,
++			CCU_I2C_DMA_BUF_SIZE);
++		if (ret != 0) {
++			LOG_ERR("ccu alloc mva fail");
++			return -EFAULT;
++		}
++	}
++	/*i2c_get_dma_buffer_addr_imp(pClient->adapter ,va);*/
++	*mva = g_ccu_device->i2c_dma_mva;
++	*va_l = g_ccu_device->i2c_dma_paddr;
++	*va_h = ((g_ccu_device->i2c_dma_paddr) >> 32);
++	*i2c_id = i2c->id;
++	LOG_DBG_MUST("$$pa(%lld), mva(%x), i2c-id(%d)\n",
++		g_ccu_device->i2c_dma_paddr,
++		g_ccu_device->i2c_dma_mva, (uint32_t)i2c->id);
++
++	return 0;
++}
++
++static int ccu_i2c_controller_en(
++	enum CCU_I2C_CHANNEL i2c_controller_id, int enable)
++{
++	int ret = 0;
++	struct i2c_client *pClient = NULL;
++	struct mt_i2c *i2c;
++
++	LOG_INF_MUST("%s, id(%d):(%d)->(%d)\n", __func__
++		, i2c_controller_id, ccu_i2c_initialized[i2c_controller_id],
++		enable);
++
++	pClient = get_ccu_i2c_client(i2c_controller_id);
++	LOG_DBG("%s, pClient: %p\n", __func__, pClient);
++
++	if (pClient == NULL) {
++		LOG_ERR("i2c_client is null\n");
++		return -1;
++	}
++
++	if (enable) {
++		if (ccu_i2c_initialized[i2c_controller_id] == MFALSE) {
++			ret = i2c_ccu_enable(pClient->adapter,
++				I2C_BASE_OFS_CH1);
++			ccu_i2c_initialized[i2c_controller_id] = MTRUE;
++			LOG_INF_MUST("i2c_ccu_enable done.\n");
++
++			/*dump controller status*/
++			i2c = i2c_get_adapdata(pClient->adapter);
++			/*MCU_INTR re-direct to CCU only*/
++			i2c_writew(2, i2c, 0x240);
++		}
++	} else {
++		if (ccu_i2c_initialized[i2c_controller_id] == MTRUE) {
++			ret = i2c_ccu_disable(pClient->adapter);
++			ccu_i2c_initialized[i2c_controller_id] = MFALSE;
++			LOG_INF_MUST("i2c_ccu_disable done.\n");
++		}
++	}
++	return ret;
++}
++
++static int ccu_i2c_controller_uninit(enum CCU_I2C_CHANNEL i2c_controller_id)
++{
++	if (ccu_i2c_controller_en(i2c_controller_id, 0) == -1) {
++		LOG_DBG("ccu_i2c_controller_en 0 fail\n");
++		return -1;
++	}
++
++	LOG_DBG_MUST("%s done: id(%d)\n", __func__, i2c_controller_id);
++
++	return 0;
++}
++
++
++static struct i2c_client *get_ccu_i2c_client(
++	enum CCU_I2C_CHANNEL i2c_controller_id)
++{
++	switch (i2c_controller_id) {
++	case CCU_I2C_CHANNEL_MAINCAM: {
++		return g_ccuI2cClientMain;
++	}
++	case CCU_I2C_CHANNEL_MAINCAM2: {
++		return g_ccuI2cClientMain2;
++	}
++	case CCU_I2C_CHANNEL_MAINCAM3:
++	{
++		return g_ccuI2cClientMain3;
++	}
++	case CCU_I2C_CHANNEL_SUBCAM:
++	{
++		return g_ccuI2cClientSub;
++	}
++	case CCU_I2C_CHANNEL_SUBCAM2:
++	{
++		return g_ccuI2cClientSub2;
++	}
++	default:
++	{
++		return MNULL;
++	}
++	}
++}
++
++static inline u32 i2c_readl_dma(struct mt_i2c *i2c, u8 offset)
++{
++	return readl(i2c->pdmabase + offset);
++}
++
++static inline void i2c_writel_dma(u32 value, struct mt_i2c *i2c,
++				  u8 offset)
++{
++	writel(value, i2c->pdmabase + offset);
++}
++
++static inline u16 i2c_readw(struct mt_i2c *i2c, u8 offset)
++{
++	return readw(i2c->base + offset);
++}
++
++static inline void i2c_writew(u16 value, struct mt_i2c *i2c,
++			      u16 offset)
++{
++	writew(value, i2c->base + offset);
++}
++
++static void ccu_i2c_dump_info(struct mt_i2c *i2c)
++{
++	/* I2CFUC(); */
++	/* int val=0; */
++	pr_info("i2c_dump_info ++++++++++++++++++++++++++++++++++++++++++\n");
++	pr_info("I2C structure:\n"
++	       I2CTAG "Clk=%d,Id=%d,Op=%x,Irq_stat=%x,Total_len=%x\n"
++	       I2CTAG "Trans_len=%x,Trans_num=%x,Trans_auxlen=%x,speed=%d\n"
++	       I2CTAG "Trans_stop=%u\n",
++	       15600, i2c->id, i2c->op, i2c->irq_stat, i2c->total_len,
++	       i2c->msg_len, 1, i2c->msg_aux_len,
++	       i2c->speed_hz, i2c->trans_stop);
++
++	pr_info("base address 0x%p\n", i2c->base);
++	pr_info("I2C register:\n"
++I2CTAG "SLAVE_ADDR=%x,INTR_MASK=%x,INTR_STAT=%x,CONTROL=%x,TRANSFER_LEN=%x\n"
++I2CTAG "TRANSAC_LEN=%x,DELAY_LEN=%x,TIMING=%x,START=%x,FIFO_STAT=%x\n"
++I2CTAG "IO_CONFIG=%x,HS=%x,DCM_EN=%x,DEBUGSTAT=%x,EXT_CONF=%x,LEN_AUX=%x\n",
++(i2c_readw(i2c, OFFSET_SLAVE_ADDR)),
++(i2c_readw(i2c, OFFSET_INTR_MASK)),
++(i2c_readw(i2c, OFFSET_INTR_STAT)),
++(i2c_readw(i2c, OFFSET_CONTROL)),
++(i2c_readw(i2c, OFFSET_TRANSFER_LEN)),
++(i2c_readw(i2c, OFFSET_TRANSAC_LEN)),
++(i2c_readw(i2c, OFFSET_DELAY_LEN)),
++(i2c_readw(i2c, OFFSET_TIMING)),
++(i2c_readw(i2c, OFFSET_START)),
++(i2c_readw(i2c, OFFSET_FIFO_STAT)),
++(i2c_readw(i2c, OFFSET_IO_CONFIG)),
++(i2c_readw(i2c, OFFSET_HS)),
++(i2c_readw(i2c, OFFSET_DCM_EN)),
++(i2c_readw(i2c, OFFSET_DEBUGSTAT)),
++(i2c_readw(i2c, OFFSET_EXT_CONF)),
++(i2c_readw(i2c, OFFSET_TRANSFER_LEN_AUX)));
++
++	pr_info("DMA register(0x%p):\n"
++	       I2CTAG "INT_FLAG=%x,INT_EN=%x,EN=%x,RST=%x,\n"
++	       I2CTAG "STOP=%x,FLUSH=%x,CON=%x,TX_MEM_ADDR=%x, RX_MEM_ADDR=%x\n"
++	       I2CTAG "TX_LEN=%x,RX_LEN=%x,INT_BUF_SIZE=%x,DEBUG_STATUS=%x\n"
++	       I2CTAG "TX_MEM_ADDR2=%x, RX_MEM_ADDR2=%x\n",
++	       i2c->pdmabase,
++	       (i2c_readl_dma(i2c, OFFSET_INT_FLAG)),
++	       (i2c_readl_dma(i2c, OFFSET_INT_EN)),
++	       (i2c_readl_dma(i2c, OFFSET_EN)),
++	       (i2c_readl_dma(i2c, OFFSET_RST)),
++	       (i2c_readl_dma(i2c, OFFSET_STOP)),
++	       (i2c_readl_dma(i2c, OFFSET_FLUSH)),
++	       (i2c_readl_dma(i2c, OFFSET_CON)),
++	       (i2c_readl_dma(i2c, OFFSET_TX_MEM_ADDR)),
++	       (i2c_readl_dma(i2c, OFFSET_RX_MEM_ADDR)),
++	       (i2c_readl_dma(i2c, OFFSET_TX_LEN)),
++	       (i2c_readl_dma(i2c, OFFSET_RX_LEN)),
++	       (i2c_readl_dma(i2c, OFFSET_INT_BUF_SIZE)),
++	       (i2c_readl_dma(i2c, OFFSET_DEBUG_STA)),
++	       (i2c_readl_dma(i2c, OFFSET_TX_MEM_ADDR2)),
++	       (i2c_readl_dma(i2c, OFFSET_RX_MEM_ADDR2)));
++	pr_info("i2c_dump_info ------------------------------------------\n");
++}
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_i2c.h b/drivers/misc/mediatek/ccu/src/mt6885/ccu_i2c.h
+new file mode 100644
+index 000000000..6edaa8bab
+--- /dev/null
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_i2c.h
+@@ -0,0 +1,49 @@
++/*
++ * Copyright (C) 2016 MediaTek Inc.
++ * Copyright (C) 2021 XiaoMi, Inc.
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ */
++
++#ifndef __CCU_I2C_H__
++#define __CCU_I2C_H__
++
++enum CCU_I2C_CHANNEL {
++	CCU_I2C_CHANNEL_UNDEF    = 0x0,
++	CCU_I2C_CHANNEL_MIN      = 0x1,
++	CCU_I2C_CHANNEL_MAINCAM  = 0x1,
++	CCU_I2C_CHANNEL_MAINCAM2 = 0x2,
++	CCU_I2C_CHANNEL_MAINCAM3 = 0x3,
++	CCU_I2C_CHANNEL_SUBCAM   = 0x4,
++	CCU_I2C_CHANNEL_SUBCAM2  = 0x5,
++	CCU_I2C_CHANNEL_MAX      = 0x6
++};
++
++struct ccu_i2c_buf_mva_ioarg {
++	enum CCU_I2C_CHANNEL i2c_controller_id;
++	uint32_t mva;
++	uint32_t va_h;
++	uint32_t va_l;
++	uint32_t i2c_id;
++};
++
++/*i2c driver hook*/
++int ccu_i2c_register_driver(void);
++int ccu_i2c_delete_driver(void);
++
++/*ccu i2c operation*/
++int ccu_i2c_set_channel(enum CCU_I2C_CHANNEL);
++int ccu_get_i2c_dma_buf_addr(struct ccu_device_s *g_ccu_device,
++	struct ccu_i2c_buf_mva_ioarg *ioarg);
++int ccu_i2c_controller_init(enum CCU_I2C_CHANNEL i2c_controller_id);
++int ccu_i2c_controller_uninit_all(void);
++int ccu_i2c_free_dma_buf_mva_all(void);
++void ccu_i2c_dump_errr(void);
++#endif
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_ipc.c b/drivers/misc/mediatek/ccu/src/mt6885/ccu_ipc.c
+new file mode 100644
+index 000000000..963cbd91e
+--- /dev/null
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_ipc.c
+@@ -0,0 +1,296 @@
++/*
++ * Copyright (C) 2016 MediaTek Inc.
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ */
++
++#include <linux/kernel.h>
++#include <linux/delay.h>
++#include <linux/io.h>
++#include <linux/mutex.h>
++
++#include "ccu_ipc.h"
++#include "ccu_cmn.h"
++#include "ccu_reg.h"
++#include "ccu_platform_def.h"
++static DEFINE_MUTEX(ccu_ipc_mutex);
++
++#define CCU_IPC_NO_ACK 0x66669999
++#define CCU_IPC_CMD_TIMEOUT_SPEC 3000 //3000us = 3ms
++
++struct CCU_IPC_DATA {
++	MBOOL m_initialized;
++	uint32_t *m_ccuIntTriggerPtr;
++	struct ap2ccu_ipc_t *m_ccuIpcPtr;
++	void *m_ipcInDataPtr;
++	void *m_ipcOutDataPtr;
++	uint32_t m_ipcInDataAddrCcu;
++	uint32_t m_ipcOutDataAddrCcu;
++	uint64_t ccu_base;
++};
++
++
++static struct CCU_IPC_DATA ccu_ipc;
++
++void ccu_ipc_init(unsigned int *ccuDmBase, unsigned int *ccuCtrlBase)
++{
++	struct shared_buf_map *sb_map_ptr =
++	(struct shared_buf_map *)(ccuDmBase + OFFSET_CCU_SHARED_BUF_MAP_BASE);
++
++	ccu_ipc.m_ccuIntTriggerPtr =
++	(uint32_t *)ccuCtrlBase + OFFSET_CCU_INT_TRG;
++	ccu_ipc.m_ccuIpcPtr =
++	(struct ap2ccu_ipc_t *)(((uint8_t *)ccuDmBase) +
++	sb_map_ptr->ipc_base_offset);
++	ccu_ipc.m_ipcInDataPtr =
++	(void *)(((uint8_t *)ccuDmBase) + sb_map_ptr->ipc_in_data_base_offset);
++	ccu_ipc.m_ipcOutDataPtr =
++	(void *)(((uint8_t *)ccuDmBase) + sb_map_ptr->ipc_out_data_base_offset);
++	ccu_ipc.m_ipcInDataAddrCcu = sb_map_ptr->ipc_in_data_addr_ccu;
++	ccu_ipc.m_ipcOutDataAddrCcu = sb_map_ptr->ipc_out_data_addr_ccu;
++
++	ccu_ipc.m_initialized = MTRUE;
++	ccu_ipc.ccu_base = (unsigned long)ccuCtrlBase;
++
++	LOG_DBG("ccuDmBase: %p", ccuDmBase);
++	LOG_DBG("ccuCtrlBase: %p", ccuCtrlBase);
++	LOG_DBG("m_ccuIntTriggerPtr: %p", ccu_ipc.m_ccuIntTriggerPtr);
++	LOG_DBG("m_ccuIpcPtr: %p", ccu_ipc.m_ccuIpcPtr);
++	LOG_DBG("m_ipcInDataPtr: %p", ccu_ipc.m_ipcInDataPtr);
++	LOG_DBG("m_ipcOutDataPtr: %p", ccu_ipc.m_ipcOutDataPtr);
++
++}
++
++bool ccu_ipc_getIObuffer(void **ipcInDataPtr, void **ipcOutDataPtr,
++	uint32_t *ipcInDataAddrCcu, uint32_t *ipcOutDataAddrCcu)
++{
++	LOG_DBG("+");
++
++	if (ccu_ipc.m_initialized == MFALSE) {
++		LOG_ERR("not initialized, invalid operation.");
++		return MFALSE;
++	}
++
++	*ipcInDataPtr = ccu_ipc.m_ipcInDataPtr;
++	*ipcOutDataPtr = ccu_ipc.m_ipcOutDataPtr;
++	*ipcInDataAddrCcu = ccu_ipc.m_ipcInDataAddrCcu;
++	*ipcOutDataAddrCcu = ccu_ipc.m_ipcOutDataAddrCcu;
++	LOG_DBG("*ipcInDataPtr: %p", *ipcInDataPtr);
++	LOG_DBG("*ipcOutDataPtr: %p", *ipcOutDataPtr);
++	LOG_DBG("*ipcInDataAddrCcu: %p", *ipcInDataAddrCcu);
++	LOG_DBG("*ipcOutDataAddrCcu: %p", *ipcOutDataAddrCcu);
++
++	LOG_DBG("-");
++
++	return MTRUE;
++}
++
++int ccu_ipc_send(struct ccu_msg *msg)
++{
++	uint32_t loopCount = 0;
++	bool ackValue = 0;
++	bool timeout = false;
++	uint32_t write_cnt = 0;
++	uint32_t read_cnt = 0;
++
++	LOG_DBG("+, ftype(%d), msg_id(%d)", msg->feature_type, msg->msg_id);
++
++	if (ccu_ipc.m_initialized == MFALSE) {
++		LOG_ERR("not initialized, invalid operation.");
++		return -1;
++	}
++
++	LOG_DBG("+, read_cnt1,%x", &ccu_ipc.m_ccuIpcPtr);
++	//since ipc is synchronized, check no previous ipc
++	write_cnt = readl(&(ccu_ipc.m_ccuIpcPtr->write_cnt));
++	read_cnt = readl(&(ccu_ipc.m_ccuIpcPtr->read_cnt));
++	if (read_cnt != write_cnt) {
++		LOG_ERR("CCU IPC synchronization violation, rcnt:%d, wcnt:%d",
++			read_cnt, write_cnt);
++		return -1;
++	}
++
++	LOG_DBG("+, read_cnt2");
++	writel(CCU_IPC_NO_ACK, &ccu_ipc.m_ccuIpcPtr->ack);
++	write_cnt = readl(&ccu_ipc.m_ccuIpcPtr->write_cnt);
++	writel(write_cnt + 1, &ccu_ipc.m_ccuIpcPtr->write_cnt);
++	LOG_DBG("+set msg");
++
++	writel(msg->feature_type, &ccu_ipc.m_ccuIpcPtr->msg.feature_type);
++	writel(msg->msg_id, &ccu_ipc.m_ccuIpcPtr->msg.msg_id);
++	writel(msg->in_data_ptr, &ccu_ipc.m_ccuIpcPtr->msg.in_data_ptr);
++	writel(msg->out_data_ptr, &ccu_ipc.m_ccuIpcPtr->msg.out_data_ptr);
++	writel(msg->tg_info, &ccu_ipc.m_ccuIpcPtr->msg.tg_info);
++	writel(msg->sensor_idx, &ccu_ipc.m_ccuIpcPtr->msg.sensor_idx);
++
++	LOG_DBG("+, CCU IPC TRIG");
++	ccu_write_reg_bit(ccu_ipc.ccu_base, EXT2CCU_INT_CCU,
++		EXT2CCU_INT_CCU, 1);
++	while (readl(&ccu_ipc.m_ccuIpcPtr->ack) == CCU_IPC_NO_ACK) {
++		loopCount++;
++		udelay(100);
++		if (loopCount > CCU_IPC_CMD_TIMEOUT_SPEC) {
++			ackValue = readl(&ccu_ipc.m_ccuIpcPtr->ack);
++			if (ackValue == CCU_IPC_NO_ACK)
++				timeout = true;
++			else
++				LOG_DBG_MUST("CCU cmd timeout false alarm");
++			break;
++		}
++	}
++
++	if (timeout) {
++		LOG_ERR("CCU cmd timeout");
++		LOG_ERR("ftype(%d), msg_id(%d), ackValue(%d), loopCount(%d)",
++			msg->feature_type, msg->msg_id, ackValue, loopCount);
++		return -1;
++	}
++
++	LOG_DBG("-, ftype(%d), msg_id(%d), loopCount(%d)",
++		msg->feature_type, msg->msg_id, loopCount);
++	return 0;
++}
++
++bool _copyCmdInData(struct CcuIOBufInfo *inDataBufInfo,
++	void *inDataPtr, uint32_t inDataSize)
++{
++	uint32_t i;
++
++	LOG_DBG("+:%s\n", __func__);
++	if (inDataBufInfo->bufType == CCU_SRAM_IO) {
++		// copy to sram
++		uint32_t *realIoBuf = (uint32_t *)inDataBufInfo->addr_ap;
++		//copy from _interIBuf to real IO buffer in unit of 4bytes,
++		//to avoid APB bus constraint of non-4byte-aligned data access
++		for (i = 0; i < (inDataSize/4); i++) {
++			// realIoBuf[i] = ((uint32_t *)inDataPtr)[i];
++			writel(((uint32_t *)inDataPtr)[i], &realIoBuf[i]);
++		}
++	}
++
++	LOG_DBG("-:%s\n", __func__);
++
++	return true;
++}
++
++bool _copyCmdOutData(struct CcuIOBufInfo *outDataBufInfo,
++	void *outDataPtr, uint32_t outDataSize)
++{
++	uint32_t i;
++
++	LOG_DBG("+:%s\n", __func__);
++	if (outDataBufInfo->bufType == CCU_SRAM_IO) {
++		uint32_t *realIoBuf = (uint32_t *)outDataBufInfo->addr_ap;
++
++		//copy from _interIBuf to real IO buffer in unit of 4bytes,
++		//to avoid APB bus constraint of non-4byte-aligned data access
++		for (i = 0; i < (outDataSize/4); i++) {
++			// ((uint32_t *)outDataPtr)[i] = realIoBuf[i];
++			writel(realIoBuf[i], &((uint32_t *)outDataPtr)[i]);
++		}
++	}
++
++	LOG_DBG("-:%s\n", __func__);
++
++	return MTRUE;
++}
++
++bool _resolveCmdIOBuf(struct CcuIOBufInfo *inDataBufInfo,
++	struct CcuIOBufInfo *outDataBufInfo,
++	uint32_t inDataSize, uint32_t outDataSize)
++{
++	ccu_ipc_getIObuffer((void **)&inDataBufInfo->addr_ap,
++		(void **)&outDataBufInfo->addr_ap,
++		&inDataBufInfo->addr_ccu, &outDataBufInfo->addr_ccu);
++
++	LOG_DBG("inDataSize(%d), sramInBufCapacity(%d)",
++		inDataSize, CCU_IPC_IBUF_CAPACITY);
++	LOG_DBG("outDataSize(%d), sramOutBufCapacity(%d)",
++		outDataSize, CCU_IPC_OBUF_CAPACITY);
++
++
++	// Resolve Input buffer
++	if (inDataSize <= CCU_IPC_IBUF_CAPACITY) {
++		LOG_DBG("using Sram input buffer");
++		inDataBufInfo->bufType = CCU_SRAM_IO;
++	} else {
++		LOG_ERR("inDataSize excceed buffer capacity., sramBufCap(%d)",
++			CCU_IPC_IBUF_CAPACITY);
++		return false;
++	}
++
++	LOG_DBG("inDataBufInfo.addr_ap: %p, addr_ccu: %p",
++		inDataBufInfo->addr_ap, inDataBufInfo->addr_ccu);
++
++	// Resolve Output buffer
++	if (outDataSize <= CCU_IPC_OBUF_CAPACITY) {
++		LOG_DBG("using Sram output buffer");
++		outDataBufInfo->bufType = CCU_SRAM_IO;
++	} else {
++		LOG_ERR("outDataSize excceed buffer capacity.");
++		return false;
++	}
++
++	LOG_DBG("outDataBufInfo.addr_ap: %p, addr_ccu: %p",
++		outDataBufInfo->addr_ap, outDataBufInfo->addr_ccu);
++
++	return true;
++}
++
++
++bool ccuControl(
++	enum ccu_feature_type featureType,
++	enum IMGSENSOR_SENSOR_IDX sensorIdx,
++	uint32_t msgId, void *inDataPtr,
++	uint32_t inDataSize, void *outDataPtr, uint32_t outDataSize)
++{
++	struct CcuIOBufInfo inDataBufInfo;
++	struct CcuIOBufInfo outDataBufInfo;
++	struct ccu_msg msg = {featureType, msgId, inDataBufInfo.addr_ccu,
++		outDataBufInfo.addr_ccu, CCU_CAM_TG_NONE, sensorIdx};
++	uint32_t ret;
++
++	mutex_lock(&ccu_ipc_mutex);
++
++	LOG_DBG("[%s]+: ft(%d), sIdx(%d), msgId(%d)\n",
++		 __func__, featureType, sensorIdx, msgId);
++
++	//resolve IO buf
++	ret = _resolveCmdIOBuf(&inDataBufInfo,
++		&outDataBufInfo, inDataSize, outDataSize);
++	if (ret == MFALSE) {
++		LOG_ERR("resolveCmdIOBuf failed, cmd abort.");
++		mutex_unlock(&ccu_ipc_mutex);
++		return false;
++	}
++
++	//Check if need input data
++	if (inDataSize != 0) {
++		//copy input data to IPC buffer & command data buffer
++		_copyCmdInData(&inDataBufInfo, inDataPtr, inDataSize);
++	}
++
++	msg.in_data_ptr = inDataBufInfo.addr_ccu;
++	msg.out_data_ptr = outDataBufInfo.addr_ccu;
++	ret = ccu_ipc_send(&msg);
++	if (ret != 0) {
++		LOG_ERR("sendCcuCommnadIpc failed, msgId(%d)", msgId);
++		mutex_unlock(&ccu_ipc_mutex);
++		return false;
++	}
++
++	//check if need to copy output data
++	if (outDataSize != 0)
++		_copyCmdOutData(&outDataBufInfo, outDataPtr, outDataSize);
++
++	LOG_DBG("-:\n", __func__);
++	mutex_unlock(&ccu_ipc_mutex);
++	return true;
++}
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_ipc.h b/drivers/misc/mediatek/ccu/src/mt6885/ccu_ipc.h
+new file mode 100644
+index 000000000..b4ae4b5f0
+--- /dev/null
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_ipc.h
+@@ -0,0 +1,58 @@
++/*
++ * Copyright (C) 2016 MediaTek Inc.
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ */
++
++#ifndef _CCU_IPC_H_
++#define _CCU_IPC_H_
++
++#include "ccu_ext_interface/ccu_ext_interface.h"
++#include "kd_camera_feature.h"/*for sensoridx enum*/
++
++struct __aligned(8) shared_buf_map {
++	/*** from CCU->APMCU ***/
++	MUINT32 ipc_in_data_addr_ccu;
++	MUINT32 ipc_out_data_addr_ccu;
++	MUINT32 ipc_in_data_base_offset;
++	MUINT32 ipc_out_data_base_offset;
++	MUINT32 ipc_base_offset;
++
++	/*** from APMCU->CCU ***/
++	MUINT32 bkdata_ddr_buf_mva;
++};
++
++enum IoBufType {
++	SYS_DRAM_IO,
++	CCU_SRAM_IO
++};
++
++struct CcuIOBufInfo {
++	enum IoBufType bufType;
++	uint8_t *addr_ap;
++	uint8_t *addr_ap_interm;
++	uint32_t addr_ccu;
++};
++
++bool ccuControl(
++	enum ccu_feature_type featureType,
++	enum IMGSENSOR_SENSOR_IDX sensorIdx,
++	uint32_t msgId, void *inDataPtr, uint32_t inDataSize,
++	void *outDataPtr, uint32_t outDataSize);
++bool _copyCmdInData(struct CcuIOBufInfo *inDataBufInfo,
++	void *inDataPtr, uint32_t inDataSize);
++bool _copyCmdOutData(struct CcuIOBufInfo *outDataBufInfo,
++	void *outDataPtr, uint32_t outDataSize);
++void ccu_ipc_init(unsigned int *ccuDmBase, unsigned int *ccuCtrlBase);
++int ccu_ipc_send(struct ccu_msg *msg);
++bool ccu_ipc_getIObuffer(void **ipcInDataPtr, void **ipcOutDataPtr,
++	uint32_t *ipcInDataAddrCcu, uint32_t *ipcOutDataAddrCcu);
++
++#endif /* _CCU_IPC_H_ */
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_mva.c b/drivers/misc/mediatek/ccu/src/mt6885/ccu_mva.c
+index 181d74732..106d46c8e 100644
+--- a/drivers/misc/mediatek/ccu/src/mt6885/ccu_mva.c
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_mva.c
+@@ -14,15 +14,42 @@
+ 
+ #include "ccu_cmn.h"
+ #include "ccu_mva.h"
++#include "ccu_platform_def.h"
++#include <linux/timekeeping.h>
++#include <linux/string.h>
++#if defined(CONFIG_MTK_M4U) || defined(CONFIG_MTK_PSEUDO_M4U)
++/* struct M4U_PORT_STRUCT + m4u_config_port() live here on pseudo_m4u builds */
++#include "mach/pseudo_m4u.h"
++#endif
++
++/*
++ * 官核依据:
++ *   ccu_allocate_mem/ccu_deallocate_mem 中 meminfo+0x24 按 char 读,
++ *   与 size > 0xa00000(10MB) 一起决定是否打印计时/大小日志
++ */
++#define ION_LOG_SIZE	(10*1024*1024)	/* 10M */
++/* 官核: ion_alloc 的 flags = (cached?3:0) | 4 => cached 时 7, 否则 4 */
++#define ION_FLAG_FREE_WITHOUT_DEFER	(4)
+ 
+ static struct ion_client *_ccu_ion_client;
+ 
+-static int _ccu_config_m4u_port(void);
++static unsigned long get_ns_systemtime(void)
++{
++	struct timespec64 ts;
++
++	ts.tv_sec = 0;
++	ts.tv_nsec = 0;
++	getnstimeofday64(&ts);
++	return ((unsigned long)(ts.tv_sec)) * 1000000000 + (ts.tv_nsec);
++}
++
++int ccu_config_m4u_port(void);
+ static struct ion_handle *_ccu_ion_alloc(struct ion_client *client,
+-		unsigned int heap_id_mask, size_t align, unsigned int size);
++		unsigned int heap_id_mask, size_t align, unsigned int size,
++		bool cached, bool ion_log);
+ static int _ccu_ion_get_mva(struct ion_client *client,
+ 	struct ion_handle *handle,
+-		unsigned int *mva, int port);
++		unsigned int *mva, bool cached);
+ static void _ccu_ion_free_handle(struct ion_client *client,
+ 	struct ion_handle *handle);
+ 
+@@ -84,75 +111,105 @@ int ccu_deallocate_mva(struct ion_handle **handle)
+ 	return 0;
+ }
+ 
++/*
++ * 官核 ccu_allocate_mva (0xffffff8008ca755c):
++ *   _ccu_ion_client 为空 -> 报错返回
++ *   ccu_config_m4u_port() 失败 -> 打印并返回该错误
++ *   *handle == 0 -> 打印 "ion_alloc for size %d failed" 并返回 -1
++ *   _ccu_ion_get_mva(client, *handle, mva, cached=0) 成功 -> 返回 0
++ *   失败 -> 打印 + ion_free(nolock) + *handle = 0 + 返回 -1
++ *   (官核不再自行 ion_alloc, 由上层持有 handle)
++ */
+ int ccu_allocate_mva(uint32_t *mva, void *va,
+ 	struct ion_handle **handle, int buffer_size)
+ {
+ 	int ret = 0;
+-	/*int buffer_size = 4096;*/
+ 
+ 	if (_ccu_ion_client == NULL) {
+ 		LOG_ERR("%s: _ccu_ion_client is null!\n", __func__);
+ 		return -1;
+ 	}
+ 
+-	ret = _ccu_config_m4u_port();
++	ret = ccu_config_m4u_port();
+ 	if (ret) {
+ 		LOG_ERR("fail to config m4u port!\n");
+ 		return ret;
+ 	}
+ 
+-	*handle = _ccu_ion_alloc(_ccu_ion_client,
+-			ION_HEAP_MULTIMEDIA_MAP_MVA_MASK,
+-			(unsigned long)va, buffer_size);
+-
+-	/*i2c dma buffer is PAGE_SIZE(4096B)*/
+-
+-	if (!(*handle)) {
+-		LOG_ERR("Fatal Error, ion_alloc for size %d failed\n", 4096);
++	if (*handle == NULL) {
++		LOG_ERR("Fatal Error, ion_alloc for size %d failed\n",
++			buffer_size);
+ 		return -1;
+ 	}
+ 
+-	ret = _ccu_ion_get_mva(_ccu_ion_client, *handle, mva, M4U_PORT_CCU0);
++	ret = _ccu_ion_get_mva(_ccu_ion_client, *handle, mva, false);
++	if (ret == 0)
++		return 0;
+ 
+-	if (ret) {
+-		LOG_ERR("ccu ion_get_mva failed\n");
+-		ccu_deallocate_mva(handle);
+-		return -1;
+-	}
+-
+-	return ret;
++	LOG_ERR("ccu ion_get_mva failed\n");
++	_ccu_ion_free_handle(_ccu_ion_client, *handle);
++	*handle = NULL;
++	return -1;
+ }
+ 
+ 
+ 
+-static int _ccu_config_m4u_port(void)
++int ccu_config_m4u_port(void)
+ {
+ 	int ret = 0;
+ 
+-#if defined(CONFIG_MTK_M4U)
++#if defined(CONFIG_MTK_M4U) || defined(CONFIG_MTK_PSEUDO_M4U)
+ 	struct M4U_PORT_STRUCT port;
+ 
+-	port.ePortID = M4U_PORT_CCU0;
++	/*
++	 * Stock V14.0.5.0 cezanne kernel (ccu_config_m4u_port @ 0xc30d5c..0xc30e50)
++	 * programs both LARB13 CCU MDP ports with domain=2, Virtuality=1, Distance=1:
++	 *   0x1a9 = M4U_PORT_L13_CAM_CCUI_MDP
++	 *   0x1aa = M4U_PORT_L13_CAM_CCUO_MDP
++	 */
+ 	port.Virtuality = 1;
+ 	port.Security = 0;
+-	port.domain = 3;
++	port.domain = 2;
+ 	port.Distance = 1;
+ 	port.Direction = 0;
+ 
++	port.ePortID = M4U_PORT_L13_CAM_CCUI_MDP;
+ 	ret = m4u_config_port(&port);
++	if (ret)
++		LOG_ERR("ccu_config_m4u_port: config CCUI(0x%x) fail %d\n",
++			M4U_PORT_L13_CAM_CCUI_MDP, ret);
++
++	port.ePortID = M4U_PORT_L13_CAM_CCUO_MDP;
++	ret = m4u_config_port(&port);
++	if (ret)
++		LOG_ERR("ccu_config_m4u_port: config CCUO(0x%x) fail %d\n",
++			M4U_PORT_L13_CAM_CCUO_MDP, ret);
+ #endif
+ 	return ret;
+ }
+ 
+ static struct ion_handle *_ccu_ion_alloc(struct ion_client *client,
+-		unsigned int heap_id_mask, size_t align, unsigned int size)
++		unsigned int heap_id_mask, size_t align, unsigned int size,
++		bool cached, bool ion_log)
+ {
++	unsigned long ts_start, ts_end;
+ 	struct ion_handle *disp_handle = NULL;
+ 
+-	disp_handle = ion_alloc(client, size, align, heap_id_mask, 0);
++	/* 官核 ccu_allocate_mem 内联展开: ion_log 时统计耗时至多打印一次 */
++	if (ion_log)
++		ts_start = get_ns_systemtime();
++
++	disp_handle = ion_alloc(client, size, align, heap_id_mask,
++		((cached) ? 3 : 0) | ION_FLAG_FREE_WITHOUT_DEFER);
+ 	if (IS_ERR(disp_handle)) {
+ 		LOG_ERR("disp_ion_alloc 1error %p\n", disp_handle);
+ 		return NULL;
++	} else {
++		if ((ion_log) && (size > ION_LOG_SIZE)) {
++			ts_end = get_ns_systemtime();
++			LOG_INF_MUST("ion alloc size = %d, caller = CCU, costTime = %lu ns\n",
++				size, (unsigned long)(ts_end - ts_start));
++		}
+ 	}
+ 
+ 	LOG_DBG("disp_ion_alloc 1 %p\n", disp_handle);
+@@ -161,21 +218,43 @@ static struct ion_handle *_ccu_ion_alloc(struct ion_client *client,
+ 
+ }
+ 
++/*
++ * Stock V14.0.5.0 cezanne _ccu_ion_get_mva (0xc30ea0..0xc30f80):
++ *   1) ion_kernel_ioctl(ION_CMD_MULTIMEDIA, ION_MM_GET_IOVA):
++ *      NOTE: mt6885 swaps the two CCU pseudo-ports relative to mt6873!
++ *        cached == false: module_id = 0x2e0 = M4U_PORT_L23_CCU_MDP
++ *                         reserve_iova = 0x40000000 .. 0x43ffffff
++ *        cached == true:  module_id = 0x2c0 = M4U_PORT_L22_CCU_DISP
++ *                         reserve_iova = 0x44000000 .. 0x47ffffff
++ *   2) ion_kernel_ioctl(ION_CMD_MULTIMEDIA, ION_MM_SET_DEBUG_INFO):
++ *      dbg_name = "CCU_BUFFER", value1..4 = 'C','a','m',0.
++ */
+ static int _ccu_ion_get_mva(struct ion_client *client,
+ 	struct ion_handle *handle,
+-		unsigned int *mva, int port)
++		unsigned int *mva, bool cached)
+ {
+ 	struct ion_mm_data mm_data;
+-	size_t mva_size;
+-	ion_phys_addr_t phy_addr = 0;
++	int err;
++	size_t count = 0;
++	char const *ccu_bufferName = "CCU_BUFFER";
+ 
+-	mm_data.mm_cmd = ION_MM_CONFIG_BUFFER_EXT;
++	mm_data.mm_cmd = ION_MM_GET_IOVA;
+ 	mm_data.config_buffer_param.kernel_handle = handle;
+-	mm_data.config_buffer_param.module_id   = port;
+ 	mm_data.config_buffer_param.security    = 0;
+ 	mm_data.config_buffer_param.coherent    = 1;
+-	mm_data.config_buffer_param.reserve_iova_start  = 0x10000000;
+-	mm_data.config_buffer_param.reserve_iova_end    = 0xFFFFFFFF;
++	if (cached == false) {
++		mm_data.config_buffer_param.module_id = M4U_PORT_L23_CCU_MDP;
++		mm_data.config_buffer_param.reserve_iova_start =
++		CCU_DDR_BUF_MVA_LOWER_BOUND;
++		mm_data.config_buffer_param.reserve_iova_end =
++		CCU_DDR_BUF_MVA_UPPER_BOUND;
++	} else {
++		mm_data.config_buffer_param.module_id = M4U_PORT_L22_CCU_DISP;
++		mm_data.config_buffer_param.reserve_iova_start =
++		CCU_CTRL_BUFS_LOWER_BOUND;
++		mm_data.config_buffer_param.reserve_iova_end =
++		CCU_CTRL_BUFS_UPPER_BOUND;
++	}
+ 
+ 	if (ion_kernel_ioctl(client, ION_CMD_MULTIMEDIA,
+ 		(unsigned long)&mm_data) < 0) {
+@@ -185,15 +264,30 @@ static int _ccu_ion_get_mva(struct ion_client *client,
+ 		ion_free(client, handle);
+ 		return -1;
+ 	}
+-	*mva = 0;
+-	*mva = (port<<24) | ION_FLAG_GET_FIXED_PHYS;
+-	mva_size = ION_FLAG_GET_FIXED_PHYS;
++	*mva = mm_data.get_phys_param.phy_addr;
+ 
+-	phy_addr = *mva;
+-	ion_phys(client, handle, &phy_addr, &mva_size);
+-	*mva = (unsigned int)phy_addr;
+ 	LOG_DBG_MUST("alloc mmu addr hnd=0x%p,mva=0x%08x\n",
+ 		handle, (unsigned int)*mva);
++
++	mm_data.mm_cmd = ION_MM_SET_DEBUG_INFO;
++	mm_data.buf_debug_info_param.kernel_handle = handle;
++	/* Check Length of "ccu_bufferName" */
++	if (strlen(ccu_bufferName) < ION_MM_DBG_NAME_LEN)
++		count = strlen(ccu_bufferName);
++	else
++		count = ION_MM_DBG_NAME_LEN - 1;
++	strncpy(mm_data.buf_debug_info_param.dbg_name, ccu_bufferName, count);
++	mm_data.buf_debug_info_param.dbg_name[count] = '\0';
++	mm_data.buf_debug_info_param.value1 = 67;
++	mm_data.buf_debug_info_param.value2 = 97;
++	mm_data.buf_debug_info_param.value3 = 109;
++	mm_data.buf_debug_info_param.value4 = 0;
++	err = ion_kernel_ioctl(client, ION_CMD_MULTIMEDIA,
++		(unsigned long)&mm_data);
++	if (err)
++		LOG_ERR("ion_kernel_ioctl(ION_MM_SET_DEBUG_INFO) returns %d, client %p",
++			err, client);
++
+ 	return 0;
+ }
+ 
+@@ -212,6 +306,116 @@ static void _ccu_ion_free_handle(struct ion_client *client,
+ 	LOG_DBG("free ion handle 0x%p\n", handle);
+ }
+ 
++/* 官核: ccu_buffer_handle[2]，步长 0x30，按 meminfo.cached 索引 */
++static struct CcuMemHandle ccu_buffer_handle[2];
++
++struct CcuMemInfo *ccu_get_binary_memory(void)
++{
++	if (ccu_buffer_handle[0].meminfo.va != NULL)
++		return &ccu_buffer_handle[0].meminfo;
++
++	LOG_ERR("ccu ddr va not found!\n");
++	return NULL;
++}
++
++/*
++ * 官核 ccu_allocate_mem (0xffffff8008ca79c0):
++ *   __ion_alloc(client, size, align=0, heap=0x400,
++ *               flags=(cached ? 7 : 4), 0)
++ *   -> ion_map_kernel -> _ccu_ion_get_mva(&mva, cached)
++ *   -> 存入 ccu_buffer_handle[cached & 1]；不回写用户内存
++ *   dump_time(meminfo+0x24) 且 size > 0xa00000(10MB) 时打印分配耗时
++ */
++int ccu_allocate_mem(struct CcuMemHandle *memHandle, int size, bool cached)
++{
++	int ret = 0;
++	uint32_t idx = cached ? 1 : 0;
++
++	LOG_DBG_MUST("_ccuAllocMem+\n");
++	LOG_DBG_MUST("size(%d) cached(%d) memHandle->ionHandleKd(%p)\n",
++		size, cached, memHandle->ionHandleKd);
++
++	if (_ccu_ion_client == NULL) {
++		LOG_ERR("%s: _ccu_ion_client is null!\n", __func__);
++		return -EINVAL;
++	}
++
++	memHandle->ionHandleKd = _ccu_ion_alloc(_ccu_ion_client,
++		ION_HEAP_MULTIMEDIA_MASK, 0, (size_t)size, cached,
++		memHandle->meminfo.ion_log);
++	if (!memHandle->ionHandleKd) {
++		LOG_ERR("fail to get ion buffer handle (size=0x%lx)\n", size);
++		return -1;
++	}
++
++	LOG_DBG_MUST("memHandle->ionHandleKd(%p)\n", memHandle->ionHandleKd);
++
++	memHandle->meminfo.size = size;
++	memHandle->meminfo.cached = cached;
++	memHandle->meminfo.va = (char *)ion_map_kernel(_ccu_ion_client,
++		memHandle->ionHandleKd);
++	if (memHandle->meminfo.va == NULL) {
++		LOG_ERR("fail to get buffer kernel virtual address");
++		return -EINVAL;
++	}
++	LOG_DBG_MUST("memHandle->va(0x%lx)\n",
++		(unsigned long)memHandle->meminfo.va);
++
++	ret = _ccu_ion_get_mva(_ccu_ion_client, memHandle->ionHandleKd,
++		&memHandle->meminfo.mva, cached);
++	if (ret) {
++		LOG_ERR("ccu ion_get_mva failed\n");
++		return -1;
++	}
++	LOG_DBG_MUST("memHandle->mva(0x%lx)\n", memHandle->meminfo.mva);
++
++	LOG_DBG_MUST("_ccuAllocMem-\n");
++
++	ccu_buffer_handle[idx] = *memHandle;
++	return (memHandle->ionHandleKd != NULL) ? 0 : -1;
++}
++
++/*
++ * 官核 ccu_deallocate_mem (0xffffff8008ca7d90):
++ *   取 ccu_buffer_handle[cached != 0].ionHandleKd
++ *   -> ion_unmap_kernel -> ion_free
++ *   -> memset 槽位(0x30)；dump_time 且 size > 10MB 打印释放日志
++ *   官核不做 __close_fd / shareFd 释放
++ */
++int ccu_deallocate_mem(struct CcuMemHandle *memHandle)
++{
++	uint32_t idx = (memHandle->meminfo.cached != 0) ? 1 : 0;
++
++	LOG_DBG_MUST("free idx(%d) mva(0x%x) fd(0x%x) cached(0x%x)\n", idx,
++		ccu_buffer_handle[idx].meminfo.mva,
++		ccu_buffer_handle[idx].meminfo.shareFd,
++		memHandle->meminfo.cached);
++
++	if (_ccu_ion_client == NULL) {
++		LOG_ERR("%s: _ccu_ion_client is null!\n", __func__);
++		return -EINVAL;
++	}
++	if (ccu_buffer_handle[idx].ionHandleKd == 0) {
++		LOG_ERR("idx %d handle %p is empty\n", idx,
++			ccu_buffer_handle[idx].ionHandleKd);
++		return -EINVAL;
++	}
++
++	ion_unmap_kernel(_ccu_ion_client,
++		ccu_buffer_handle[idx].ionHandleKd);
++	ion_free(_ccu_ion_client,
++		ccu_buffer_handle[idx].ionHandleKd);
++	if ((memHandle->meminfo.ion_log) &&
++		(memHandle->meminfo.size > ION_LOG_SIZE))
++		LOG_INF_MUST("ion free size = %d, caller = CCU\n",
++			memHandle->meminfo.size);
++
++	memset(&(ccu_buffer_handle[idx]), 0,
++		sizeof(struct CcuMemHandle));
++
++	return 0;
++}
++
+ void ccu_ion_free_import_handle(struct ion_handle *handle)
+ {
+ 	if (!_ccu_ion_client) {
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_mva.h b/drivers/misc/mediatek/ccu/src/mt6885/ccu_mva.h
+index 3e78ff953..06fd5bfeb 100644
+--- a/drivers/misc/mediatek/ccu/src/mt6885/ccu_mva.h
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_mva.h
+@@ -18,9 +18,9 @@
+ #include "mtk_ion.h"
+ #include "ion_drv.h"
+ #include <linux/iommu.h>
+-#ifdef CONFIG_MTK_IOMMU
++#ifdef CONFIG_MTK_IOMMU_V2
+ #include "mtk_iommu.h"
+-#include <dt-bindings/memory/mt6763-larb-port.h>
++#include <dt-bindings/memory/mt6885-larb-port.h>
+ #else
+ #include "m4u.h"
+ #endif
+@@ -33,4 +33,36 @@ int ccu_deallocate_mva(struct ion_handle **handle);
+ struct ion_handle *ccu_ion_import_handle(int fd);
+ void ccu_ion_free_import_handle(struct ion_handle *handle);
+ 
++/*
++ * 官核 struct CcuMemInfo = 40B (0x28)，布局(以官核反汇编访问偏移为准):
++ *   shareFd       @0x00
++ *   va            @0x08
++ *   align_mva     @0x10
++ *   mva           @0x14
++ *   size          @0x18
++ *   occupiedSize  @0x1c
++ *   cached        @0x20 (官核按 u32 读写)
++ *   ion_log       @0x24 (官核按 char 读: >10MB 分配/释放时打日志)
++ */
++struct CcuMemInfo {
++	int shareFd;
++	char *va;
++	uint32_t align_mva;
++	uint32_t mva;
++	uint32_t size;
++	uint32_t occupiedSize;
++	uint32_t cached;
++	bool ion_log;
++};
++
++/* 官核 sizeof(struct CcuMemHandle) = 48B (0x30) */
++struct CcuMemHandle {
++	struct ion_handle *ionHandleKd;
++	struct CcuMemInfo meminfo;
++};
++
++int ccu_allocate_mem(struct CcuMemHandle *memHandle, int size, bool cached);
++int ccu_deallocate_mem(struct CcuMemHandle *memHandle);
++struct CcuMemInfo *ccu_get_binary_memory(void);
++
+ #endif
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_n3d_a.c b/drivers/misc/mediatek/ccu/src/mt6885/ccu_n3d_a.c
+new file mode 100644
+index 000000000..5abb3c360
+--- /dev/null
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_n3d_a.c
+@@ -0,0 +1,29 @@
++/*
++ * Copyright (C) 2016 MediaTek Inc.
++ * Copyright (C) 2021 XiaoMi, Inc.
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ */
++
++#include <linux/io.h>
++
++#include "ccu_drv.h"
++#include "ccu_cmn.h"
++#include "ccu_n3d_a.h"
++
++inline u32 n3d_a_readw(unsigned long n3d_a_base, u32 offset)
++{
++	return readl((u32 *) (n3d_a_base + offset));
++}
++
++inline void n3d_a_writew(u32 value, unsigned long n3d_a_base, u32 offset)
++{
++	writel(value, (u32 *) (n3d_a_base + offset));
++}
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_n3d_a.h b/drivers/misc/mediatek/ccu/src/mt6885/ccu_n3d_a.h
+new file mode 100644
+index 000000000..1aaeb73bb
+--- /dev/null
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_n3d_a.h
+@@ -0,0 +1,28 @@
++/*
++ * Copyright (C) 2016 MediaTek Inc.
++ * Copyright (C) 2021 XiaoMi, Inc.
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ */
++
++#ifndef __CCU_N3D_A_H__
++#define __CCU_N3D_A_H__
++
++enum N3DA_REGS_OFFSET {
++	OFFSET_CTL = 0x100,
++	OFFSET_TRIG = 0x108,
++	OFFSET_INT = 0x10C,
++};
++
++extern u32 n3d_a_readw(unsigned long n3d_a_base, u32 offset);
++extern void n3d_a_writew(u32 value, unsigned long n3d_a_base, u32 offset);
++
++
++#endif
+diff --git a/drivers/misc/mediatek/ccu/src/mt6885/ccu_platform_def.h b/drivers/misc/mediatek/ccu/src/mt6885/ccu_platform_def.h
+index 53acaf7ab..75871367c 100644
+--- a/drivers/misc/mediatek/ccu/src/mt6885/ccu_platform_def.h
++++ b/drivers/misc/mediatek/ccu/src/mt6885/ccu_platform_def.h
+@@ -17,12 +17,22 @@
+ /*For user/kernel space sync.*/
+ #define CCU_HW_OFFSET  (0x0)
+ #define CCU_PMEM_BASE  (0x1A140000)
++#define CCU_CORE_PMEM_BASE  (0x00000000)
+ #define CCU_PMEM_SIZE  (0x20000)
+ #define CCU_DMEM_BASE  (0x1A120000)
++#define CCU_CORE_DMEM_BASE  (0x80000000)
+ #define CCU_DMEM_SIZE  (0x20000)
+ #define CCU_DMEM_OFFSET  (0x0)
+-#define CCU_LOG_SIZE  (0x400)
++#define CCU_LOG_SIZE  (0x800)
++#define CCU_ISR_LOG_SIZE (0x400)
+ #define CCU_HW_DUMP_SIZE  (0x550)
++#define CCU_CACHE_SIZE  (0xA00000)
++#define CCU_CACHE_BASE (0x10000000)
++#define SENSOR_RESERVED    (0x100000)
++#define CCU_CTRL_BUF_TOTAL_SIZE  (0x1600000)
++#define CCU_CPUREF_BUF_TOTAL_SIZE  (0x2000000)
++#define CCU_CPUREF_BUF_ALIGN_SIZE  (0x1000000)
++#define CCU_CPUREF_BUF_ALIGN_MASK  (0xFE000000)
+ #define CCU_CAMSYS_BASE  (0x1A000000)
+ #define CCU_CAMSYS_SIZE  (0x1000)
+ #define CCU_N3D_A_BASE  (0x1A040000)
+@@ -30,4 +40,18 @@
+ #define CCU_SENSOR_BIN_SIZE  (0x4000)
+ #define CCU_LENS_BIN_SIZE  (0x4000)
+ 
++#define CCU_DDR_BUF_MVA_LOWER_BOUND  (0x40000000)
++#define CCU_DDR_BUF_MVA_UPPER_BOUND  (0x44000000-1)
++#define CCU_CTRL_BUFS_LOWER_BOUND  (0x44000000)
++#define CCU_CTRL_BUFS_UPPER_BOUND  (0x48000000-1)
++
++#define CCU_DRAM_LOG_BUF_CNT (2)
++#define CCU_DRAM_LOG_BUF_SIZE (1024 * 1024) //1MB
++
++#define OFFSET_CCU_SHARED_BUF_MAP_BASE 0 //at DCCM start
++#define OFFSET_CCU_INT_TRG (0x3C/4)
++#define CCU_IPC_IBUF_CAPACITY (1024*5) //4k
++#define CCU_IPC_OBUF_CAPACITY (1024*2) //1k
++
++#define MMU_ENABLE_BIT           0x33//ccu Cache to EMI enable
+ #endif
+diff --git a/drivers/misc/mediatek/connectivity/Makefile b/drivers/misc/mediatek/connectivity/Makefile
+index 22c1bbcf6..af46de768 100644
+--- a/drivers/misc/mediatek/connectivity/Makefile
++++ b/drivers/misc/mediatek/connectivity/Makefile
+@@ -77,17 +77,7 @@ endif
+             $(error $(ABS_PATH_TO_WLAN_DRV) is not existed)
+         endif
+ 
+-        $(warning symbolic link to $(ABS_PATH_TO_WMT_DRV))
+-        $(warning symbolic link to $(ABS_PATH_TO_WLAN_CHR_DRV))
+-        $(warning symbolic link to $(ABS_PATH_TO_WLAN_DRV))
+ 
+-        $(shell unlink $(srctree)/$(src)/wmt_drv)
+-        $(shell unlink $(srctree)/$(src)/wmt_chrdev_wifi)
+-        $(shell unlink $(srctree)/$(src)/wlan_drv_gen4m)
+-
+-        $(shell ln -s ../$(PATH_TO_WMT_DRV)      $(srctree)/$(src)/wmt_drv)
+-        $(shell ln -s ../$(PATH_TO_WLAN_CHR_DRV) $(srctree)/$(src)/wmt_chrdev_wifi)
+-        $(shell ln -s ../$(PATH_TO_WLAN_DRV)     $(srctree)/$(src)/wlan_drv_gen4m)
+ 
+         # for gen4m options
+         export CONFIG_MTK_COMBO_WIFI_HIF=axi
+@@ -113,9 +103,9 @@ endif
+         # Do build-in for xxx.c checking
+         subdir-ccflags-y += -D MTK_WCN_REMOVE_KERNEL_MODULE
+         subdir-ccflags-y += -D MTK_WCN_BUILT_IN_DRIVER
+-        obj-y += wmt_drv/
+-        obj-y += wmt_chrdev_wifi/
+-        obj-y += wlan_drv_gen4m/
++        obj-y += $(patsubst connectivity/%,%,$(PATH_TO_WMT_DRV))/
++        obj-y += $(patsubst connectivity/%,%,$(PATH_TO_WLAN_CHR_DRV))/
++        obj-y += $(patsubst connectivity/%,%,$(PATH_TO_WLAN_DRV))/
+ 
+         # For BT built-in mode start @{
+         ifneq (,$(filter $(CONFIG_MTK_COMBO_CHIP), "CONSYS_6885"))
+diff --git a/drivers/misc/mediatek/freqhopping/fhctl_new/clk-fhctl-mcupm.c b/drivers/misc/mediatek/freqhopping/fhctl_new/clk-fhctl-mcupm.c
+index 87a46e751..586ee1a5d 100644
+--- a/drivers/misc/mediatek/freqhopping/fhctl_new/clk-fhctl-mcupm.c
++++ b/drivers/misc/mediatek/freqhopping/fhctl_new/clk-fhctl-mcupm.c
+@@ -305,7 +305,7 @@ static int mcupm_init_v1(struct pll_dts *array, struct match *match)
+ 	match_data = match->hdlr->data;
+ 	if (match_data && match_data->reg_tr) {
+ 		priv_data->reg_tr = array->fhctl_base
+-			+ (unsigned int)match_data->reg_tr;
++			+ (unsigned long)match_data->reg_tr;
+ 	}
+ 
+ 	/* hook to array */
+diff --git a/drivers/misc/mediatek/scp/mt6885/scp_helper.h b/drivers/misc/mediatek/scp/mt6885/scp_helper.h
+index 9ef248df5..59e24f659 100755
+--- a/drivers/misc/mediatek/scp/mt6885/scp_helper.h
++++ b/drivers/misc/mediatek/scp/mt6885/scp_helper.h
+@@ -234,6 +234,7 @@ extern phys_addr_t scp_get_reserve_mem_phys(enum scp_reserve_mem_id_t id);
+ extern phys_addr_t scp_get_reserve_mem_virt(enum scp_reserve_mem_id_t id);
+ extern phys_addr_t scp_get_reserve_mem_size(enum scp_reserve_mem_id_t id);
+ extern int scp_check_resource(void);
++void scp_wdt_reset(int cpu_id);
+ void set_scp_mpu(void);
+ extern phys_addr_t scp_mem_base_phys;
+ extern phys_addr_t scp_mem_base_virt;
+diff --git a/drivers/power/supply/mediatek/battery_cezanne/mtk_battery.c b/drivers/power/supply/mediatek/battery_cezanne/mtk_battery.c
+index 83361d609..ea0cbedad 100644
+--- a/drivers/power/supply/mediatek/battery_cezanne/mtk_battery.c
++++ b/drivers/power/supply/mediatek/battery_cezanne/mtk_battery.c
+@@ -1413,7 +1413,7 @@ static void dump_daemon_table(struct seq_file *m)
+ 				ptr[i].mah,
+ 				ptr[i].voltage,
+ 				ptr[i].resistance,
+-				ptr[i].resistance2,
++				ptr[i].charge_r.rdc[0],
+ 				ptr[i].percentage);
+ 		}
+ 	}
+@@ -1428,7 +1428,7 @@ static void dump_daemon_table(struct seq_file *m)
+ 			ptr[i].mah,
+ 			ptr[i].voltage,
+ 			ptr[i].resistance,
+-			ptr[i].resistance2,
++			ptr[i].charge_r.rdc[0],
+ 			ptr[i].percentage);
+ 
+ 	}
+@@ -1443,7 +1443,7 @@ static void dump_daemon_table(struct seq_file *m)
+ 			ptr[i].mah,
+ 			ptr[i].voltage,
+ 			ptr[i].resistance,
+-			ptr[i].resistance2,
++			ptr[i].charge_r.rdc[0],
+ 			ptr[i].percentage);
+ 	}
+ 
+@@ -1491,7 +1491,7 @@ static void dump_kernel_table(struct seq_file *m)
+ 				ptr[i].mah,
+ 				ptr[i].voltage,
+ 				ptr[i].resistance,
+-				ptr[i].resistance2,
++				ptr[i].charge_r.rdc[0],
+ 				ptr[i].percentage);
+ 		}
+ 	}
+@@ -1510,7 +1510,7 @@ static void dump_kernel_table(struct seq_file *m)
+ 				ptr[i].mah,
+ 				ptr[i].voltage,
+ 				ptr[i].resistance,
+-				ptr[i].resistance2,
++				ptr[i].charge_r.rdc[0],
+ 				ptr[i].percentage);
+ 		}
+ 	}
+diff --git a/drivers/power/supply/mediatek/battery_cezanne/mtk_battery_core.c b/drivers/power/supply/mediatek/battery_cezanne/mtk_battery_core.c
+index 75408f402..b041c6233 100644
+--- a/drivers/power/supply/mediatek/battery_cezanne/mtk_battery_core.c
++++ b/drivers/power/supply/mediatek/battery_cezanne/mtk_battery_core.c
+@@ -536,6 +536,13 @@ void fg_custom_init_from_header(void)
+ 	else
+ 		fgauge_get_profile_id();
+ 
++	BUILD_BUG_ON(FG_DAEMON_CMD_FROM_USER_NUMBER != 88);
++	BUILD_BUG_ON(sizeof(struct fuel_gauge_custom_data) != 764);
++	BUILD_BUG_ON(FG_KERNEL_CMD_FROM_USER_NUMBER != 16);
++	BUILD_BUG_ON(FG_GET_MAX != 12);
++	BUILD_BUG_ON(FG_SET_DATA_MAX != 1016);
++	BUILD_BUG_ON(sizeof(struct fuel_gauge_table_custom_data) != 39020);
++
+ 	fg_cust_data.versionID1 = FG_DAEMON_CMD_FROM_USER_NUMBER;
+ 	fg_cust_data.versionID2 = sizeof(fg_cust_data);
+ 	fg_cust_data.versionID3 = FG_KERNEL_CMD_FROM_USER_NUMBER;
+@@ -879,9 +886,18 @@ void fg_custom_init_from_header(void)
+ 		fg_table_cust_data.fg_profile[i].shutdown_hl_zcv =
+ 			g_SHUTDOWN_HL_ZCV[i][gm.battery_id];
+ 
+-		for (j = 0; j < 100; j++)
+-			if (p[j].resistance2 == 0)
+-				p[j].resistance2 = p[j].resistance;
++		for (j = 0; j < MAX_CHARGE_RDC; j++)
++			fg_table_cust_data.fg_profile[i].r_pseudo100.pseudo[j] =
++				fg_table_cust_data.fg_profile[i].pseudo100;
++
++		for (j = 0; j < 100; j++) {
++			int k;
++
++			if (p[j].charge_r.rdc[0] == 0) {
++				for (k = 0; k < MAX_CHARGE_RDC; k++)
++					p[j].charge_r.rdc[k] = p[j].resistance;
++			}
++		}
+ 
+ 	}
+ 
+@@ -944,7 +960,9 @@ static void fg_custom_parse_table(const struct device_node *np,
+ 		const char *node_srting,
+ 		struct FUELGAUGE_PROFILE_STRUCT *profile_struct, int column)
+ {
+-	int mah, voltage, resistance, idx, saddles, resistance2;
++	int mah, voltage, resistance, idx, saddles;
++	int i = 0, charge_rdc[MAX_CHARGE_RDC] = {0};
++
+ 	struct FUELGAUGE_PROFILE_STRUCT *profile_p;
+ 
+ 	profile_p = profile_struct;
+@@ -966,20 +984,38 @@ static void fg_custom_parse_table(const struct device_node *np,
+ 				np, node_srting, idx, &resistance)) {
+ 		}
+ 		idx++;
+-		if (column == 4) {
++		if (column == 3) {
++			for (i = 0; i < MAX_CHARGE_RDC; i++)
++				charge_rdc[i] = resistance;
++		} else if (column >= 4) {
+ 			if (!of_property_read_u32_index(
+-				np, node_srting, idx, &resistance2))
++				np, node_srting, idx, &charge_rdc[0]))
+ 				idx++;
+-		} else
+-			resistance2 = resistance;
++			else
++				charge_rdc[0] = resistance;
++			for (i = 1; i < MAX_CHARGE_RDC; i++)
++				charge_rdc[i] = charge_rdc[0];
++		}
++
++		/* read more for column > 4 case */
++		if (column > 4) {
++			for (i = 1; i <= column - 4 && i < MAX_CHARGE_RDC; i++) {
++				if (!of_property_read_u32_index(
++					np, node_srting, idx, &charge_rdc[i]))
++					idx++;
++			}
++		}
+ 
+-		bm_debug("%s: mah: %d, voltage: %d, resistance: %d, resistance2: %d\n",
+-			__func__, mah, voltage, resistance, resistance2);
++		bm_debug("%s: mah: %d, voltage: %d, resistance: %d, rdc0:%d rdc:%d %d %d %d\n",
++			__func__, mah, voltage, resistance, charge_rdc[0],
++			charge_rdc[1], charge_rdc[2], charge_rdc[3], charge_rdc[4]);
+ 
+ 		profile_p->mah = mah;
+ 		profile_p->voltage = voltage;
+ 		profile_p->resistance = resistance;
+-		profile_p->resistance2 = resistance2;
++
++		for (i = 0; i < MAX_CHARGE_RDC; i++)
++			profile_p->charge_r.rdc[i] = charge_rdc[i];
+ 
+ 		profile_p++;
+ 
+@@ -999,7 +1035,8 @@ static void fg_custom_parse_table(const struct device_node *np,
+ 		profile_p->mah = mah;
+ 		profile_p->voltage = voltage;
+ 		profile_p->resistance = resistance;
+-		profile_p->resistance2 = resistance2;
++		for (i = 0; i < MAX_CHARGE_RDC; i++)
++			profile_p->charge_r.rdc[i] = charge_rdc[i];
+ 		idx = idx + column;
+ 	}
+ }
+@@ -1412,8 +1449,12 @@ void fg_custom_init_from_dts(struct platform_device *dev)
+ 			i*TOTAL_BATTERY_NUMBER+gm.battery_id,
+ 			&(fg_table_cust_data.fg_profile[i].shutdown_hl_zcv), 1);
+ 		for (j = 0; j < 100; j++) {
+-			if (p[j].resistance2 == 0)
+-				p[j].resistance2 = p[j].resistance;
++			int k;
++
++			if (p[j].charge_r.rdc[0] == 0) {
++				for (k = 0; k < MAX_CHARGE_RDC; k++)
++					p[j].charge_r.rdc[k] = p[j].resistance;
++			}
+ 		}
+ 	}
+ 
+@@ -1508,6 +1549,14 @@ void fg_custom_init_from_dts(struct platform_device *dev)
+ 		fg_custom_parse_table(np, node_name,
+ 			fg_table_cust_data.fg_profile[i].fg_profile, column);
+ 	}
++
++	/* Replicate pseudo100 into r_pseudo100.pseudo[0..MAX_CHARGE_RDC-1]
++	 * for A12/A13 libfgauge_gm30.so fg_construct_battery_profile().
++	 */
++	for (i = 0; i < MAX_TABLE; i++)
++		for (j = 0; j < MAX_CHARGE_RDC; j++)
++			fg_table_cust_data.fg_profile[i].r_pseudo100.pseudo[j] =
++				fg_table_cust_data.fg_profile[i].pseudo100;
+ }
+ 
+ #endif	/* end of CONFIG_OF */
+@@ -2840,6 +2889,36 @@ void fg_daemon_comm_INT_data(char *rcv, char *ret)
+ 				&soc_setting, sizeof(soc_setting));
+ 		}
+ 		break;
++	case FG_GET_IS_FORCE_FULL:
++		{
++			/* 1 = trust customer full condition */
++			/* 0 = using gauge ori full flow */
++			int force_full = gm.is_force_full;
++
++			memcpy(&pret->output,
++				&force_full, sizeof(force_full));
++		}
++		break;
++	case FG_GET_ZCV_INTR_CURR:
++		{
++			int zcv_cur = 0;
++
++			gauge_get_zcv_current(&zcv_cur);
++			memcpy(&pret->output,
++				&zcv_cur, sizeof(zcv_cur));
++
++			bm_err("get FG_GET_ZCV_INTR_CURR %d\n", zcv_cur);
++		}
++		break;
++	case FG_GET_CHARGE_POWER_SEL:
++		{
++			int charge_power_sel = gm.charge_power_sel;
++
++			memcpy(&pret->output,
++				&charge_power_sel, sizeof(charge_power_sel));
++			bm_err("charge_power_sel = %d\n", charge_power_sel);
++		}
++		break;
+ 	case FG_SET_SOC:
+ 		{
+ 			gm.soc = (prcv->input + 50) / 100;
+@@ -2960,6 +3039,42 @@ void bmd_ctrl_cmd_from_user(void *nl_data, struct fgd_nl_msg_t *ret_msg)
+ 
+ 	switch (msg->fgd_cmd) {
+ 
++	case FG_DAEMON_CMD_SET_BATTERY_CAPACITY:
++		{
++			int cap_data[12];
++
++			BUILD_BUG_ON(offsetof(struct fgd_cmd_param_t_8, data) != sizeof(int));
++			memcpy(cap_data,
++				&msg->fgd_data[offsetof(struct fgd_cmd_param_t_8, data)],
++				sizeof(cap_data));
++
++			if (cap_data[10] != 0 && cap_data[11] != 0) {
++				gm.show_ag = cap_data[10];
++				gm.bat_health = cap_data[11];
++			}
++
++			gm.prev_batt_fcc = cap_data[4];
++			gm.prev_batt_remaining_capacity =
++				cap_data[4] / 10 * cap_data[6] / 10000;
++			bm_debug(
++				"[fr] FG_DAEMON_CMD_SET_BATTERY_CAPACITY = %d %d %d %d %d %d %d %d %d %d RM:%d\n",
++				cap_data[0], cap_data[1], cap_data[2],
++				cap_data[3], cap_data[4], cap_data[5],
++				cap_data[6], cap_data[7], cap_data[8],
++				cap_data[9],
++				cap_data[4] * cap_data[6] / 10000);
++		}
++		break;
++
++	case FG_DAEMON_CMD_GET_BH_DATA:
++		{
++			ret_msg->fgd_data_len +=
++				sizeof(struct ag_center_data_st);
++			memcpy(ret_msg->fgd_data, &gm.bh_data,
++				sizeof(struct ag_center_data_st));
++		}
++		break;
++
+ 	case FG_DAEMON_CMD_IS_BAT_PLUGOUT:
+ 		{
+ 			int is_bat_plugout = 0;
+diff --git a/drivers/power/supply/mediatek/battery_cezanne/mtk_battery_internal.h b/drivers/power/supply/mediatek/battery_cezanne/mtk_battery_internal.h
+index c95e02a3d..ffc52803f 100644
+--- a/drivers/power/supply/mediatek/battery_cezanne/mtk_battery_internal.h
++++ b/drivers/power/supply/mediatek/battery_cezanne/mtk_battery_internal.h
+@@ -42,6 +42,7 @@
+ #define UNIT_TRANS_60 60
+ 
+ #define MAX_TABLE 10
++#define MAX_CHARGE_RDC 5
+ 
+ /* ============================================================ */
+ /* power misc related */
+@@ -211,6 +212,10 @@ enum Fg_daemon_cmds {
+ 	FG_DAEMON_CMD_SEND_DATA,
+ 	FG_DAEMON_CMD_COMMUNICATION_INT,
+ 
++	/* A12/A13 GM30 daemon commands required by V14.0.5.0 libfgauge_gm30.so */
++	FG_DAEMON_CMD_SET_BATTERY_CAPACITY,
++	FG_DAEMON_CMD_GET_BH_DATA,
++
+ 	FG_DAEMON_CMD_FROM_USER_NUMBER
+ };
+ 
+@@ -230,6 +235,8 @@ enum Fg_kernel_cmds {
+ 	FG_KERNEL_CMD_REQ_CHANGE_AGING_DATA,
+ 	FG_KERNEL_CMD_AG_LOG_TEST,
+ 	FG_KERNEL_CMD_CHG_DECIMAL_RATE,
++	FG_KERNEL_CMD_FORCE_BAT_TEMP,
++	FG_KERNEL_CMD_SEND_BH_DATA,
+ 
+ 	FG_KERNEL_CMD_FROM_USER_NUMBER
+ 
+@@ -300,6 +307,11 @@ struct fgd_cmd_param_t_7 {
+ 	int status;
+ };
+ 
++struct fgd_cmd_param_t_8 {
++	int size;
++	int data[512];
++};
++
+ enum daemon_cmd_int_data {
+ 	FG_GET_NORETURN = 0,
+ 	FG_GET_SHUTDOWN_CAR = 1,
+@@ -310,6 +322,9 @@ enum daemon_cmd_int_data {
+ 	FG_GET_IS_AGING_RESET = 6,
+ 	FG_GET_SOC_DECIMAL_RATE = 7,
+ 	FG_GET_DIFF_SOC_SET = 8,
++	FG_GET_IS_FORCE_FULL = 9,
++	FG_GET_ZCV_INTR_CURR = 10,
++	FG_GET_CHARGE_POWER_SEL = 11,
+ 	FG_GET_MAX,
+ 	FG_SET_ANCHOR = 999,
+ 	FG_SET_SOC = FG_SET_ANCHOR + 1,
+@@ -474,6 +489,7 @@ struct fuel_gauge_custom_data {
+ 	/* ZCV update */
+ 	int zcv_suspend_time;
+ 	int sleep_current_avg;
++	int zcv_com_vol_limit;
+ 
+ 	int dc_ratio_sel;
+ 	int dc_r_cnt;
+@@ -494,6 +510,17 @@ struct fuel_gauge_custom_data {
+ 	int ui_full_limit_ith4;
+ 	int ui_full_limit_time;
+ 
++	int ui_full_limit_fc_soc0;
++	int ui_full_limit_fc_ith0;
++	int ui_full_limit_fc_soc1;
++	int ui_full_limit_fc_ith1;
++	int ui_full_limit_fc_soc2;
++	int ui_full_limit_fc_ith2;
++	int ui_full_limit_fc_soc3;
++	int ui_full_limit_fc_ith3;
++	int ui_full_limit_fc_soc4;
++	int ui_full_limit_fc_ith4;
++
+ 	/* using voltage to limit uisoc in 1% case */
+ 	int ui_low_limit_en;
+ 	int ui_low_limit_soc0;
+@@ -544,6 +571,22 @@ struct fuel_gauge_custom_data {
+ 	int power_on_car_nochr;
+ 	int shutdown_car_ratio;
+ 
++	/* battery health */
++	int aging_diff_max_threshold;
++	int aging_diff_max_level;
++	int aging_factor_t_min;
++	int cycle_diff;
++	int aging_count_min;
++	int default_score;
++	int default_score_quantity;
++	int fast_cycle_set;
++	int level_max_change_bat;
++	int diff_max_change_bat;
++	int aging_tracking_start;
++	int max_aging_data;
++	int max_fast_data;
++	int fast_data_threshold_score;
++
+ 	/* log_level */
+ 	int daemon_log_level;
+ 	int record_log;
+@@ -565,12 +608,20 @@ struct FUELGAUGE_TEMPERATURE {
+ 	signed int TemperatureR;
+ };
+ 
++struct FUELGAUGE_CHARGER_STRUCT {
++	int rdc[MAX_CHARGE_RDC];
++};
++
++struct FUELGAUGE_CHARGE_PSEUDO100_S {
++	int pseudo[MAX_CHARGE_RDC];
++};
++
+ struct FUELGAUGE_PROFILE_STRUCT {
+ 	unsigned int mah;
+ 	unsigned short voltage;
+ 	unsigned short resistance; /* Ohm*/
+-	unsigned short resistance2; /* Ohm*/
+-	unsigned short percentage;
++	unsigned int percentage;
++	struct FUELGAUGE_CHARGER_STRUCT charge_r;
+ };
+ 
+ struct fuel_gauge_table {
+@@ -585,6 +636,7 @@ struct fuel_gauge_table {
+ 	int shutdown_hl_zcv;
+ 
+ 	int size;
++	struct FUELGAUGE_CHARGE_PSEUDO100_S r_pseudo100;
+ 	struct FUELGAUGE_PROFILE_STRUCT fg_profile[100];
+ };
+ 
+@@ -699,6 +751,11 @@ struct simulator_log {
+ 
+ };
+ 
++struct ag_center_data_st {
++	int data[43];
++	struct timespec times[3];
++};
++
+ struct mtk_battery {
+ 
+ 	int fix_coverity;
+@@ -730,6 +787,13 @@ struct mtk_battery {
+ 	struct sock *daemo_nl_sk;
+ 	u_int g_fgd_pid;
+ 
++	/* A12/A13 SET_BATTERY_CAPACITY / GET_BH_DATA state */
++	struct ag_center_data_st bh_data;
++	int show_ag;
++	int bat_health;
++	int prev_batt_fcc;
++	int prev_batt_remaining_capacity;
++
+ /* gauge hw status
+  * exchange data between hw & sw
+  */
+@@ -760,6 +824,10 @@ struct mtk_battery {
+ 	bool cmd_disable_nafg;
+ 	bool ntc_disable_nafg;
+ 
++/*battery full*/
++	bool is_force_full;
++	int charge_power_sel;
++
+ /*battery plug out*/
+ 	bool disable_plug_int;
+ /* hwocv swocv */
+diff --git a/drivers/power/supply/mediatek/battery_cezanne/mtk_battery_recovery.c b/drivers/power/supply/mediatek/battery_cezanne/mtk_battery_recovery.c
+index 76c2a82e8..4050818dc 100644
+--- a/drivers/power/supply/mediatek/battery_cezanne/mtk_battery_recovery.c
++++ b/drivers/power/supply/mediatek/battery_cezanne/mtk_battery_recovery.c
+@@ -943,9 +943,9 @@ void fgr_construct_battery_profile(int table_idx)
+ 		temp_profile_p[i].resistance =
+ 		interpolation(low_temp, low_profile_p[i].resistance,
+ 		high_temp, high_profile_p[i].resistance, temperature);
+-		temp_profile_p[i].resistance2 =
+-		interpolation(low_temp, low_profile_p[i].resistance2,
+-		high_temp, high_profile_p[i].resistance2, temperature);
++		temp_profile_p[i].charge_r.rdc[0] =
++		interpolation(low_temp, low_profile_p[i].charge_r.rdc[0],
++		high_temp, high_profile_p[i].charge_r.rdc[0], temperature);
+ 
+ 	}
+ 
+diff --git a/drivers/staging/android/ion/ion.c b/drivers/staging/android/ion/ion.c
+index d676e5c82..652539162 100644
+--- a/drivers/staging/android/ion/ion.c
++++ b/drivers/staging/android/ion/ion.c
+@@ -1396,7 +1396,6 @@ static struct sg_table *ion_map_dma_buf(struct dma_buf_attachment *attachment,
+ 						heap->ops->get_table(buffer,
+ 								a->table);
+ 					} else {
+-						mutex_unlock(&buffer->lock);
+ 						IONMSG(
+ 						       "error, heap:%u get_table not support!\n",
+ 						       heap->id);
+@@ -1690,13 +1689,22 @@ static int ion_dma_buf_begin_cpu_access(struct dma_buf *dmabuf,
+ 	struct ion_buffer *buffer = dmabuf->priv;
+ 	struct ion_dma_buf_attachment *a;
+ 
++	if (!buffer)
++		return -EINVAL;
++
++	if (!ion_iommu_heap_type(buffer) &&
++	    buffer->heap->type != (int)ION_HEAP_TYPE_SYSTEM)
++		return 0;
++
++	pr_debug("[ION]%s iommu device, to cache sync\n", __func__);
+ 	mutex_lock(&buffer->lock);
+ 	list_for_each_entry(a, &buffer->attachments, list) {
+ 		dma_sync_sg_for_cpu(a->dev, a->table->sgl, a->table->nents,
+ 				    direction);
+ 	}
++	mutex_unlock(&buffer->lock);
+ 
+-	return 0;// PTR_ERR_OR_ZERO(vaddr);
++	return 0;
+ }
+ 
+ static int ion_dma_buf_end_cpu_access(struct dma_buf *dmabuf,
+@@ -1705,8 +1713,19 @@ static int ion_dma_buf_end_cpu_access(struct dma_buf *dmabuf,
+ 	struct ion_buffer *buffer = dmabuf->priv;
+ 	struct ion_dma_buf_attachment *a;
+ 
++	if (!buffer)
++		return -EINVAL;
++
++	if (!ion_iommu_heap_type(buffer) &&
++	    buffer->heap->type != (int)ION_HEAP_TYPE_SYSTEM)
++		return 0;
++
++	pr_debug("[ION]%s iommu device, to cache sync\n", __func__);
+ 	mutex_lock(&buffer->lock);
+-	ion_buffer_kmap_put(buffer);
++	list_for_each_entry(a, &buffer->attachments, list) {
++		dma_sync_sg_for_device(a->dev, a->table->sgl, a->table->nents,
++				       direction);
++	}
+ 	mutex_unlock(&buffer->lock);
+ 
+ 	return 0;
+diff --git a/drivers/staging/android/ion/mtk/ion_mm_heap.c b/drivers/staging/android/ion/mtk/ion_mm_heap.c
+index 6ec61227c..10d77a07d 100644
+--- a/drivers/staging/android/ion/mtk/ion_mm_heap.c
++++ b/drivers/staging/android/ion/mtk/ion_mm_heap.c
+@@ -2297,14 +2297,14 @@ long ion_mm_ioctl(struct ion_client *client, unsigned int cmd,
+ 					       (size_t *)
+ 					       &param.get_phys_param.len);
+ 			if (ret < 0) {
+-				mutex_unlock(&buffer->lock);
+ 				param.get_phys_param.phy_addr = 0;
+ 				param.get_phys_param.len = 0;
+ 				IONMSG(" %s: Error. Cannot get iova.\n",
+ 				       __func__);
+ 				ret = -EFAULT;
++			} else {
++				param.get_phys_param.phy_addr = phy_addr;
+ 			}
+-			param.get_phys_param.phy_addr = phy_addr;
+ 
+ 			mutex_unlock(&buffer->lock);
+ 
+diff --git a/include/uapi/linux/capability.h b/include/uapi/linux/capability.h
+index 5fa5aac3f..dd271fa89 100644
+--- a/include/uapi/linux/capability.h
++++ b/include/uapi/linux/capability.h
+@@ -405,7 +405,13 @@ struct vfs_ns_cap_data {
+  */
+ #define CAP_BPF			39
+ 
+-#define CAP_LAST_CAP         CAP_BPF
++/* Allow checkpoint/restore related operations */
++/* Allow PID selection during clone3() */
++/* Allow writing to ns_last_pid */
++
++#define CAP_CHECKPOINT_RESTORE	40
++
++#define CAP_LAST_CAP         CAP_CHECKPOINT_RESTORE
+ 
+ #define cap_valid(x) ((x) >= 0 && (x) <= CAP_LAST_CAP)
+ 
+diff --git a/include/uapi/linux/sched/types.h b/include/uapi/linux/sched/types.h
+index 10fbb8031..47db4e4ea 100644
+--- a/include/uapi/linux/sched/types.h
++++ b/include/uapi/linux/sched/types.h
+@@ -4,9 +4,11 @@
+ 
+ #include <linux/types.h>
+ 
++#ifdef __KERNEL__
+ struct sched_param {
+ 	int sched_priority;
+ };
++#endif
+ 
+ #define SCHED_ATTR_SIZE_VER0	48	/* sizeof first published struct */
+ 
+diff --git a/kernel/bpf/btf.c b/kernel/bpf/btf.c
+index 9ca14c26f..b6852981d 100644
+--- a/kernel/bpf/btf.c
++++ b/kernel/bpf/btf.c
+@@ -3468,16 +3468,11 @@ static s32 btf_datasec_check_meta(struct btf_verifier_env *env,
+ 		return -EINVAL;
+ 	}
+ 
+-	if (!btf_type_vlen(t)) {
++	if (!btf_type_vlen(t) && t->size) {
+ 		btf_verifier_log_type(env, t, "vlen == 0");
+ 		return -EINVAL;
+ 	}
+ 
+-	if (!t->size) {
+-		btf_verifier_log_type(env, t, "size == 0");
+-		return -EINVAL;
+-	}
+-
+ 	if (btf_type_kflag(t)) {
+ 		btf_verifier_log_type(env, t, "Invalid btf_info kind_flag");
+ 		return -EINVAL;
+@@ -3499,20 +3494,21 @@ static s32 btf_datasec_check_meta(struct btf_verifier_env *env,
+ 			return -EINVAL;
+ 		}
+ 
+-		if (vsi->offset < last_vsi_end_off || vsi->offset >= t->size) {
++		if (vsi->offset < last_vsi_end_off ||
++		    (t->size && vsi->offset >= t->size)) {
+ 			btf_verifier_log_vsi(env, t, vsi,
+ 					     "Invalid offset");
+ 			return -EINVAL;
+ 		}
+ 
+-		if (!vsi->size || vsi->size > t->size) {
++		if (!vsi->size || (t->size && vsi->size > t->size)) {
+ 			btf_verifier_log_vsi(env, t, vsi,
+ 					     "Invalid size");
+ 			return -EINVAL;
+ 		}
+ 
+ 		last_vsi_end_off = vsi->offset + vsi->size;
+-		if (last_vsi_end_off > t->size) {
++		if (t->size && last_vsi_end_off > t->size) {
+ 			btf_verifier_log_vsi(env, t, vsi,
+ 					     "Invalid offset+size");
+ 			return -EINVAL;
+@@ -3522,7 +3518,7 @@ static s32 btf_datasec_check_meta(struct btf_verifier_env *env,
+ 		sum += vsi->size;
+ 	}
+ 
+-	if (t->size < sum) {
++	if (t->size && t->size < sum) {
+ 		btf_verifier_log_type(env, t, "Invalid btf_info size");
+ 		return -EINVAL;
+ 	}
+diff --git a/kernel/bpf/syscall.c b/kernel/bpf/syscall.c
+index da327ceef..45e055d82 100644
+--- a/kernel/bpf/syscall.c
++++ b/kernel/bpf/syscall.c
+@@ -630,6 +630,12 @@ static int bpf_map_mmap(struct file *filp, struct vm_area_struct *vma)
+ 	if (!(vma->vm_flags & VM_SHARED))
+ 		return -EINVAL;
+ 
++	if (!(filp->f_mode & FMODE_WRITE)) {
++		if (vma->vm_flags & VM_WRITE)
++			return -EACCES;
++		vma->vm_flags &= ~VM_MAYWRITE;
++	}
++
+ 	mutex_lock(&map->freeze_mutex);
+ 
+ 	if (vma->vm_flags & VM_WRITE) {
+diff --git a/kernel/sys.c b/kernel/sys.c
+index 0c01f1797..e24d8009b 100644
+--- a/kernel/sys.c
++++ b/kernel/sys.c
+@@ -1188,31 +1188,9 @@ static int override_release(char __user *release, size_t len)
+ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
+ {
+ 	struct new_utsname tmp;
+-	const char *comm = current->comm;
+-	int i;
+-
+-	static const struct {
+-		const char *name;
+-		size_t len;
+-	} fake_comm[] = {
+-		{ "bpfloader",    9  },
+-		{ "netbpfload",   10 },
+-		{ "netd",         4  },
+-		{ "uprobestats",  11 },
+-		{ "fsck.f2fs",    9  },
+-		{ "pool-",		  5  },
+-	};
+ 
+ 	down_read(&uts_sem);
+ 	memcpy(&tmp, utsname(), sizeof(tmp));
+-    for (i = 0; i < ARRAY_SIZE(fake_comm); i++) {
+-		if (!strncmp(comm, fake_comm[i].name, fake_comm[i].len)) {
+-			strscpy(tmp.release, "5.10.253",
+-				sizeof(tmp.release));
+-			break;
+-		}
+-	}
+-
+ 	up_read(&uts_sem);
+ 	if (copy_to_user(name, &tmp, sizeof(tmp)))
+ 		return -EFAULT;
+diff --git a/scripts/extract-cert.c b/scripts/extract-cert.c
+index dd1a4bd70..040ee12d2 100644
+--- a/scripts/extract-cert.c
++++ b/scripts/extract-cert.c
+@@ -119,6 +119,10 @@ int main(int argc, char **argv)
+ 		fclose(f);
+ 		exit(0);
+ 	} else if (!strncmp(cert_src, "pkcs11:", 7)) {
++#if defined(OPENSSL_NO_ENGINE) || defined(OPENSSL_IS_BORINGSSL)
++		fprintf(stderr, "PKCS#11 ENGINE support is not available\n");
++		exit(1);
++#else
+ 		ENGINE *e;
+ 		struct {
+ 			const char *cert_id;
+@@ -141,6 +145,7 @@ int main(int argc, char **argv)
+ 		ENGINE_ctrl_cmd(e, "LOAD_CERT_CTRL", 0, &parms, NULL, 1);
+ 		ERR(!parms.cert, "Get X.509 from PKCS#11");
+ 		write_cert(parms.cert);
++#endif
+ 	} else {
+ 		BIO *b;
+ 		X509 *x509;
+diff --git a/scripts/mkcompile_h b/scripts/mkcompile_h
+index 6fe2787d1..59a5b2371 100755
+--- a/scripts/mkcompile_h
++++ b/scripts/mkcompile_h
+@@ -78,7 +78,7 @@ UTS_TRUNCATE="cut -b -$UTS_LEN"
+   echo \#define LINUX_COMPILE_BY \"`echo $LINUX_COMPILE_BY | $UTS_TRUNCATE`\"
+   echo \#define LINUX_COMPILE_HOST \"`echo $LINUX_COMPILE_HOST | $UTS_TRUNCATE`\"
+ 
+-  CC_VERSION=$($CC -v 2>&1 | grep ' version ' | sed 's/[[:space:]]*$//')
++  CC_VERSION=$($CC -v 2>&1 | grep ' version ' | head -n1 | sed 's/[[:space:]]*$//')
+   LD_VERSION=$($LD -v | head -n1 | sed 's/(compatible with [^)]*)//' \
+ 		      | sed 's/[[:space:]]*$//')
+   printf '#define LINUX_COMPILER "%s"\n' "$CC_VERSION, $LD_VERSION"
+diff --git a/scripts/sign-file.c b/scripts/sign-file.c
+index 12acc70e5..0193624e9 100644
+--- a/scripts/sign-file.c
++++ b/scripts/sign-file.c
+@@ -144,6 +144,10 @@ static EVP_PKEY *read_private_key(const char *private_key_name)
+ 	EVP_PKEY *private_key;
+ 
+ 	if (!strncmp(private_key_name, "pkcs11:", 7)) {
++#if defined(OPENSSL_NO_ENGINE) || defined(OPENSSL_IS_BORINGSSL)
++		fprintf(stderr, "PKCS#11 ENGINE support is not available\n");
++		exit(1);
++#else
+ 		ENGINE *e;
+ 
+ 		ENGINE_load_builtin_engines();
+@@ -160,6 +164,7 @@ static EVP_PKEY *read_private_key(const char *private_key_name)
+ 		private_key = ENGINE_load_private_key(e, private_key_name,
+ 						      NULL, NULL);
+ 		ERR(!private_key, "%s", private_key_name);
++#endif
+ 	} else {
+ 		BIO *b;
+ 
+diff --git a/security/selinux/include/classmap.h b/security/selinux/include/classmap.h
+index 85c912e7c..1af7e239e 100644
+--- a/security/selinux/include/classmap.h
++++ b/security/selinux/include/classmap.h
+@@ -26,9 +26,10 @@
+ 	    "audit_control", "setfcap"
+ 
+ #define COMMON_CAP2_PERMS  "mac_override", "mac_admin", "syslog", \
+-		"wake_alarm", "block_suspend", "audit_read", "perfmon", "bpf"
++		"wake_alarm", "block_suspend", "audit_read", "perfmon", "bpf", \
++		"checkpoint_restore"
+ 
+-#if CAP_LAST_CAP > CAP_BPF
++#if CAP_LAST_CAP > CAP_CHECKPOINT_RESTORE
+ #error New capability defined, please update COMMON_CAP2_PERMS.
+ #endif
+ 

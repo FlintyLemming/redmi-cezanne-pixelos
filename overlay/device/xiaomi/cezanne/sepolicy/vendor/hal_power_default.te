@@ -1,0 +1,20 @@
+allow hal_power_default sysfs_devices_system_cpu:file rw_file_perms;
+allow hal_power_default cgroup:file r_file_perms;
+
+# Powerhint state properties
+set_prop(hal_power_default, vendor_power_prop)
+
+# GPU and CPU boost nodes in powerhint.json
+allow hal_power_default sysfs_gpu:dir r_dir_perms;
+allow hal_power_default sysfs_gpu:file rw_file_perms;
+allow hal_power_default vendor_sysfs_gpu:dir search;
+allow hal_power_default vendor_sysfs_gpu:file rw_file_perms;
+allow hal_power_default proc_perfmgr:dir r_dir_perms;
+allow hal_power_default proc_perfmgr:file rw_file_perms;
+allow hal_power_default proc_cpufreq:dir r_dir_perms;
+allow hal_power_default proc_cpufreq:file rw_file_perms;
+
+# Double-tap-to-wake via /dev/xiaomi-touch (power-mode.cpp)
+allow hal_power_default touchfeature_device:chr_file rw_file_perms;
+allow hal_power_default sysfs_touchpanel:dir r_dir_perms;
+allow hal_power_default sysfs_touchpanel:file rw_file_perms;
